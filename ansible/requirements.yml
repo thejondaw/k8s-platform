@@ -1,0 +1,4 @@
+# Collections, PINNED. Installed into ansible/collections (gitignored)
+collections:
+  - name: community.general # pacman (Arch)
+    version: 14.1.0

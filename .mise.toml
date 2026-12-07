@@ -33,6 +33,8 @@ age = "1.4.0"
 "github:grafana/loki" = { version = "3.6.11", bin = "lokitool", platforms = { linux-x64 = { asset_pattern = "lokitool-linux-amd64.zip" }, linux-arm64 = { asset_pattern = "lokitool-linux-arm64.zip" }, macos-x64 = { asset_pattern = "lokitool-darwin-amd64.zip" }, macos-arm64 = { asset_pattern = "lokitool-darwin-arm64.zip" }, windows-x64 = { asset_pattern = "lokitool-windows-amd64.exe.zip" } } }
 uv = "0.13.12"
 "pipx:yamllint" = "1.38.0"
+"pipx:ansible-core" = "2.22.1" # Host bootstrap (ansible/)
+"pipx:ansible-lint" = "26.11.1"
 
 [env]
 KUBECONFIG = "{{config_root}}/.kube/config" # Own kubeconfig - can't touch other clusters
@@ -70,6 +72,16 @@ depends = ["setup:tools"]
 sources = ["lefthook.yml", ".mise.toml"]
 outputs = [".git/hooks/pre-commit"]
 run = "lefthook install"
+
+[tasks.bootstrap]
+description = "Host setup: Docker, docker group, mise in shell (Ansible, asks sudo)"
+dir = "{{config_root}}/ansible"
+env = { PYTHONWARNINGS = "ignore:DSA" } # Noise from cryptography lib
+raw = true # Asks sudo password
+run = [
+  "ansible-galaxy collection install -r requirements.yml >/dev/null",
+  "ansible-playbook bootstrap.yml $(sudo -n true 2>/dev/null || echo --ask-become-pass)",
+]
 
 [tasks.doctor]
 description = "Check Docker, RAM, disk, ports"
@@ -198,6 +210,13 @@ description = "gitleaks + every *.enc.yaml really encrypted"
 run = [
   "gitleaks git --redact --no-banner",
   "scripts/telegram.sh check",
+]
+
+[tasks."lint:ansible"]
+dir = "{{config_root}}/ansible"
+run = [
+  "ansible-galaxy collection install -r requirements.yml >/dev/null",
+  "ansible-lint --strict bootstrap.yml",
 ]
 
 [tasks."lint:rules"]
