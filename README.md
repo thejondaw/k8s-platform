@@ -67,6 +67,7 @@ All: `mise tasks`
 | `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
 | `urls` | Addresses & passwords |
 | `scenario:db-outage` / `scenario:load` | Reproduce bugs, watch Grafana |
+| `slo` | SLO specs -> Prometheus rules |
 | `prod` / `prod:remove` | Argo CD + namespace `prod` from `main` |
 | `telegram` / `telegram:test` | Set up Telegram alerts / test alert |
 | `lint` / `test` / `report` | Same as CI |
@@ -78,7 +79,7 @@ All: `mise tasks`
 |---|---|
 | App dev | http://web.localhost:8080 |
 | App prod | http://web.prod.localhost:8080 |
-| Grafana | http://grafana.localhost:8080 - home: cluster. Menu **Drilldown -> Logs**: logs |
+| Grafana | http://grafana.localhost:8080 - home: cluster. Menu **Drilldown -> Logs**: logs. SLOs: **High level Sloth SLOs** |
 | Prometheus | http://prometheus.localhost:8080 |
 | Alertmanager | http://alertmanager.localhost:8080 |
 | Argo CD | http://argocd.localhost:8080 |
@@ -98,9 +99,10 @@ cluster/
 deploy/
   charts/app/         Chart for api & web
   charts/database/    PostgreSQL cluster
-  charts/checks/      Synthetic checks, alert rules, Known bugs dashboard
+  charts/checks/      Synthetic checks, alert rules, SLOs (slo/), Known bugs dashboard
   values/             Per app & per env (local.yaml, prod.yaml)
   argocd/             Prod: app-of-apps
+docs/                 SLOs & error budget policy, runbook per alert
 scripts/              What mise tasks run
 .github/              CI, branch rules, release notes template
 .mise.toml            Tools (PINNED) & tasks
@@ -124,7 +126,8 @@ lefthook.yml          Git hooks
 | Blackbox exporter | Synthetic checks - calls pages like a user | `deploy/charts/checks/values.yaml` |
 | Grafana | Dashboards (grafana.com presets + Known bugs) & logs | `cluster/platform/kube-prometheus-stack.yaml` |
 | Loki + Fluent Bit | Logs: collect, store, alert | `cluster/platform/loki.yaml`, `fluent-bit.yaml` |
-| Alertmanager | Alerts -> Telegram (prod, critical) | `cluster/telegram` |
+| Alertmanager | Alerts -> Telegram (prod, critical) + runbook link | `cluster/telegram` |
+| Sloth | SLO spec -> recording rules & burn-rate alerts | `deploy/charts/checks/slo`, [docs/slo.md](docs/slo.md) |
 | Argo CD | GitOps: `prod` = branch `main` | `deploy/argocd` |
 | SOPS + age | Secrets ENCRYPTED in Git | `.sops.yaml`, key `~/.config/sops/age/keys.txt` |
 | lefthook | Lint before commit | `lefthook.yml` |
@@ -132,6 +135,11 @@ lefthook.yml          Git hooks
 | Trivy, gitleaks, hadolint, shellcheck, yamllint, actionlint, zizmor | Linters & scanners | `mise run lint` |
 | cosign, crane | Sign & push images to GHCR | CI |
 | cocogitto | Version from commits, release notes | `cog.toml` |
+
+## SLOs
+
+4 SLOs per environment: page journey, 5xx, latency, API. Burn-rate alerts (page / ticket), error budget policy: [docs/slo.md](docs/slo.md).
+Every alert -> runbook: [docs/runbooks](docs/runbooks).
 
 ## Known bugs
 

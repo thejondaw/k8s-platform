@@ -9,6 +9,7 @@ groups:
           namespace: __NAMESPACE__
           bug: web-error-handler
         annotations:
+          runbook_url: __RUNBOOKS__/web-error-handler-throws.md
           summary: The error handler of web throws
           description: >-
             {{ $value }} stack traces in 5 min: res.render() gets an object instead of a template name
@@ -21,6 +22,7 @@ groups:
           namespace: __NAMESPACE__
           bug: api-no-response
         annotations:
+          runbook_url: __RUNBOOKS__/api-database-errors.md
           summary: The API can't reach the database - and leaves requests hanging
           description: >-
             {{ $value }} errors in 5 min. The API logs the error and never responds (apps/api/src/app.js):
@@ -37,6 +39,7 @@ groups:
           namespace: __NAMESPACE__
           bug: api-connection-per-request
         annotations:
+          runbook_url: __RUNBOOKS__/api-connection-per-request.md
           summary: The API opens a new database connection for every request
           description: >-
             {{ $value | printf "%.0f" }} database logins per minute by the API - with a connection pool this stays near 0.
@@ -50,6 +53,7 @@ groups:
           namespace: __NAMESPACE__
           bug: deprecated-node-api
         annotations:
+          runbook_url: __RUNBOOKS__/deprecated-node-api.md
           summary: '{{ $labels.app }} uses deprecated Node.js APIs'
           description: >-
             Printed once at start. Old dependencies (express 4.13) use APIs a future Node.js release may remove -

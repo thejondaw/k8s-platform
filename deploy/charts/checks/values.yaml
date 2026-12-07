@@ -14,6 +14,9 @@ blackboxExporter:
 
 interval: 30s
 
+# Alert -> runbook_url = <runbooks>/<alert>.md. Shown in Alertmanager, Grafana & Telegram
+runbooks: https://github.com/thejondaw/local-k8s-platform/blob/main/docs/runbooks
+
 # What client expects (blackbox exporter modules)
 modules:
   page: # Time from DB on page = web -> api -> PostgreSQL OK

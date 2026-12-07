@@ -5,6 +5,7 @@ repoURL: "" # Set by root app
 targetRevision: main
 namespace: prod
 environmentValues: prod.yaml # deploy/values/<file>
+runbooks: https://github.com/thejondaw/local-k8s-platform/blob/main/docs/runbooks # Alert -> <runbooks>/<alert>.md
 
 images:
   repository: "" # Set by root app: ghcr.io/<owner>/<repo>

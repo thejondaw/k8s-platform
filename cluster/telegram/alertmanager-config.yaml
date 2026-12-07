@@ -35,5 +35,6 @@ spec:
             {{ .Annotations.summary | html }}
             {{ if eq .Status "firing" }}{{ with .Annotations.description }}<i>{{ . | html }}</i>
             {{ end }}{{ with .Labels.bug }}Known bug: {{ . | html }}
+            {{ end }}{{ with .Annotations.runbook_url }}<a href="{{ . | html }}">Runbook</a>
             {{ end }}{{ end }}
             {{ end -}}

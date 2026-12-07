@@ -71,6 +71,7 @@ grafana_shows() {
 }
 check_passes() { prometheus_query "probe_success{namespace=\"${NS}\", check=\"$1\"}" 'length > 0 and all(.value[1] == "1")'; }
 alert_active() { prometheus_query "ALERTS{namespace=\"${NS}\", alertname=\"$1\"}" 'length > 0'; } # Pending or firing
+slo_burning() { prometheus_query "slo:sli_error:ratio_rate5m{sloth_id=\"${NS}-$1\"}" 'length > 0 and all(.value[1] | tonumber > 0)'; }
 no_alert_active() { prometheus_query "ALERTS{namespace=\"${NS}\", alertname=~\"$1\"}" 'length == 0'; }
 loki_rules() { ingress_get "$GRAFANA" /api/datasources/proxy/uid/loki/prometheus/api/v1/rules; }
 log_alert_active() {
@@ -185,6 +186,8 @@ test_env() {
   check "Check passes: API" retry 60 check_passes api-status
   check "Alert rules healthy" retry 120 rules_healthy
   check "Loki loaded all rule files" loki_rules_loaded
+  check "SLOs computed (Sloth rules)" \
+    retry 60 prometheus_query "sloth_slo_info{namespace=\"${NS}\"}" 'length == 4'
   check "No availability alert" \
     retry 60 no_alert_active 'WebPageBroken|APINotAnswering|WebServerErrors'
 
@@ -202,6 +205,7 @@ test_env() {
   kubectl -n "$NS" annotate cluster db cnpg.io/hibernation=on --overwrite >/dev/null
   check "api: no answer" retry 120 alert_active APINotAnswering
   check "web: page doesn't load" retry 120 alert_active WebPageBroken
+  check "SLO: journey budget burning" retry 60 slo_burning web-journey
   note "Waiting for API's DB connect timeout (up to ~2 min)..."
   check "api: DB errors logged, no answer" \
     retry 240 loki_has "{namespace=\"${NS}\", app=\"api\"} |~ \"Error (acquiring client|executing query)\"" "$outage"
