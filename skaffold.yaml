@@ -1,86 +1,12 @@
-# Build & deploy apps to namespace dev (https://skaffold.dev)
+# Build & deploy to namespace dev (https://skaffold.dev)
 # mise run deploy - once. mise run dev - watch, sync files on save
-# SAME charts as prod, only values differ
+# SAME charts as prod, only values differ. One module per service: apps/<name>/skaffold.yaml
 apiVersion: skaffold/v4beta13
 kind: Config
 metadata:
   name: local-k8s-platform
 
-build:
-  local:
-    push: true
-  artifacts:
-    - image: api
-      context: apps/api
-    - image: web
-      context: apps/web
-
-deploy:
-  helm:
-    releases:
-      - name: db
-        chartPath: deploy/charts/database
-        namespace: dev
-        createNamespace: true
-        valuesFiles:
-          - deploy/values/database.yaml
-          - deploy/values/local.yaml
-        wait: true
-
-      - name: api
-        chartPath: deploy/charts/app
-        namespace: dev
-        valuesFiles:
-          - deploy/values/api.yaml
-          - deploy/values/local.yaml
-        setValueTemplates:
-          image.repository: "{{.IMAGE_REPO_api}}"
-          image.tag: "{{.IMAGE_TAG_api}}{{with .IMAGE_DIGEST_api}}@{{.}}{{end}}" # Tag + digest = exact image
-
-      - name: web
-        chartPath: deploy/charts/app
-        namespace: dev
-        valuesFiles:
-          - deploy/values/web.yaml
-          - deploy/values/local.yaml
-        setValueTemplates:
-          image.repository: "{{.IMAGE_REPO_web}}"
-          image.tag: "{{.IMAGE_TAG_web}}{{with .IMAGE_DIGEST_web}}@{{.}}{{end}}"
-
-      - name: checks # Synthetic checks & alerts
-        chartPath: deploy/charts/checks
-        namespace: dev
-
-profiles:
-  # Auto-on for "skaffold dev"
-  - name: dev-loop
-    activation:
-      - command: dev
-    patches:
-      # Dev stage: writable src/, node --watch
-      - op: add
-        path: /build/artifacts/0/docker
-        value: {target: dev}
-      - op: add
-        path: /build/artifacts/1/docker
-        value: {target: dev}
-      # Saved file copied into container, NO rebuild. Trigger file restarts node
-      - op: add
-        path: /build/artifacts/0/sync
-        value: &sync
-          manual:
-            - {src: "src/**", dest: "."}
-          hooks:
-            after:
-              - container:
-                  command: ["sh", "-c", "date > /tmp/dev-loop/restart"]
-      - op: add
-        path: /build/artifacts/1/sync
-        value: *sync
-      # Writable root fs for sync (releases: 1 = api, 2 = web)
-      - op: add
-        path: /deploy/helm/releases/1/valuesFiles/-
-        value: deploy/values/dev-loop.yaml
-      - op: add
-        path: /deploy/helm/releases/2/valuesFiles/-
-        value: deploy/values/dev-loop.yaml
+requires: # Deploy order. mise run service:new appends here
+  - path: deploy/skaffold.yaml
+  - path: apps/api/skaffold.yaml
+  - path: apps/web/skaffold.yaml

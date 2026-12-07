@@ -1,4 +1,4 @@
-# Rules in plain file - no Helm escaping
+# Rules in plain file - no Helm escaping. __RUNBOOKS__ = runbooks URL
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -8,4 +8,4 @@ metadata:
     app.kubernetes.io/part-of: local-k8s-platform
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
-  {{- .Files.Get "rules/prometheus.yaml" | nindent 2 }}
+  {{- .Files.Get "rules/prometheus.yaml" | replace "__RUNBOOKS__" .Values.runbooks | nindent 2 }}

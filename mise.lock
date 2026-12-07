@@ -138,6 +138,52 @@ checksum_source = "mise-versions"
 url = "https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.windows-amd64.tar.gz"
 url_api = "https://api.github.com/repos/prometheus/prometheus/releases/assets/713904688"
 
+[[tools."aqua:slok/sloth"]]
+version = "0.16.0"
+backend = "aqua:slok/sloth"
+
+[tools."aqua:slok/sloth"."platforms.linux-arm64"]
+checksum = "sha256:7b570c465df3cc997e744dfcfcea83c3559bba6b12f4d6165994925419cbb41c"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523785"
+
+[tools."aqua:slok/sloth"."platforms.linux-arm64-musl"]
+checksum = "sha256:7b570c465df3cc997e744dfcfcea83c3559bba6b12f4d6165994925419cbb41c"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523785"
+
+[tools."aqua:slok/sloth"."platforms.linux-x64"]
+checksum = "sha256:1cecaa50853abbb3669a928612b523df8174d258ea6f2a3c8f048e5fc5af90b2"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523724"
+
+[tools."aqua:slok/sloth"."platforms.linux-x64-musl"]
+checksum = "sha256:1cecaa50853abbb3669a928612b523df8174d258ea6f2a3c8f048e5fc5af90b2"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523724"
+
+[tools."aqua:slok/sloth"."platforms.macos-arm64"]
+checksum = "sha256:d9ee5967fd412f6592a0c5aec35f7f9f1fc4a2726eb25414a11815ca78185aa9"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-darwin-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523699"
+
+[tools."aqua:slok/sloth"."platforms.macos-x64"]
+checksum = "sha256:c62623ea730818ef611c82fd1318d9741cfde4717a6179ebd9e3649a3b8b6017"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-darwin-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523669"
+
+[tools."aqua:slok/sloth"."platforms.windows-x64"]
+checksum = "sha256:49f5fa5b8fce11814f5e81ab6a142c634963a15740a78b8451c9fb5969d93e30"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-windows-amd64.exe"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523832"
+
 [[tools.cocogitto]]
 version = "7.0.0"
 backend = "aqua:cocogitto/cocogitto"
@@ -659,6 +705,14 @@ url = "https://nodejs.org/dist/v22.23.5/node-v22.23.5-darwin-x64.tar.gz"
 [tools.node."platforms.windows-x64"]
 checksum = "sha256:4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3"
 url = "https://nodejs.org/dist/v22.23.5/node-v22.23.5-win-x64.zip"
+
+[[tools."pipx:ansible-core"]]
+version = "2.22.1"
+backend = "pipx:ansible-core"
+
+[[tools."pipx:ansible-lint"]]
+version = "26.11.1"
+backend = "pipx:ansible-lint"
 
 [[tools."pipx:yamllint"]]
 version = "1.38.0"

@@ -61,8 +61,10 @@ prometheus:
   prometheusSpec:
     scrapeInterval: 15s # Bugs visible in a minute
     evaluationInterval: 15s
-    retention: 3d
-    retentionSize: 1500MB
+    enableRemoteWriteReceiver: true # Tempo writes service graph & span metrics
+    enableFeatures: [exemplar-storage] # Metric point -> its trace
+    retention: 30d # = SLO period: full error budget history
+    retentionSize: 8GB
     # Pick up monitors & rules from ALL namespaces
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
@@ -75,7 +77,7 @@ prometheus:
           accessModes: [ReadWriteOnce]
           resources:
             requests:
-              storage: 2Gi
+              storage: 10Gi
     resources:
       requests:
         cpu: 100m
@@ -131,6 +133,9 @@ grafana:
       k8s-namespaces: {gnetId: 15758, revision: 47, datasource: Prometheus}
       k8s-nodes: {gnetId: 15759, revision: 40, datasource: Prometheus}
       k8s-pods: {gnetId: 15760, revision: 42, datasource: Prometheus}
+      # Sloth SLOs: all services / one SLO in detail
+      slo-overview: {gnetId: 14643, revision: 2, datasource: Prometheus}
+      slo-detail: {gnetId: 14348, revision: 5, datasource: Prometheus}
   # Data sources from file, no sidecar
   datasources:
     datasources.yaml:
@@ -145,6 +150,9 @@ grafana:
           jsonData:
             httpMethod: POST
             timeInterval: 15s
+            exemplarTraceIdDestinations: # Exemplar dot -> trace in Tempo
+              - name: trace_id
+                datasourceUid: tempo
         - name: Alertmanager
           type: alertmanager
           uid: alertmanager
@@ -158,6 +166,27 @@ grafana:
           uid: loki
           url: http://loki.monitoring:3100/
           access: proxy
+        - name: Tempo
+          type: tempo
+          uid: tempo
+          url: http://tempo.monitoring:3200/
+          access: proxy
+          jsonData:
+            serviceMap: # Service graph from Tempo metrics-generator
+              datasourceUid: prometheus
+            nodeGraph:
+              enabled: true
+            tracesToLogsV2: # Span -> logs of that pod around that time
+              datasourceUid: loki
+              spanStartTimeShift: -1m
+              spanEndTimeShift: 1m
+              tags:
+                - {key: k8s.namespace.name, value: namespace}
+                - {key: service.name, value: app}
+            tracesToMetrics:
+              datasourceUid: prometheus
+            lokiSearch:
+              datasourceUid: loki
   serviceMonitor:
     enabled: false
   sidecar:

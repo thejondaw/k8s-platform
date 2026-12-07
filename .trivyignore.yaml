@@ -4,5 +4,5 @@ misconfigurations:
     statement: Kubernetes uses probes from the chart, Docker HEALTHCHECK is ignored
   - id: KSV-0014
     paths:
-      - web-dev-loop.yaml
+      - "*-dev-loop.yaml" # Every service: apps/<name> x dev-loop.yaml
     statement: Dev loop ONLY - file sync needs writable fs. Prod stays read-only

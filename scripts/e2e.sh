@@ -71,6 +71,7 @@ grafana_shows() {
 }
 check_passes() { prometheus_query "probe_success{namespace=\"${NS}\", check=\"$1\"}" 'length > 0 and all(.value[1] == "1")'; }
 alert_active() { prometheus_query "ALERTS{namespace=\"${NS}\", alertname=\"$1\"}" 'length > 0'; } # Pending or firing
+slo_burning() { prometheus_query "slo:sli_error:ratio_rate5m{sloth_id=\"${NS}-$1\"}" 'length > 0 and all(.value[1] | tonumber > 0)'; }
 no_alert_active() { prometheus_query "ALERTS{namespace=\"${NS}\", alertname=~\"$1\"}" 'length == 0'; }
 loki_rules() { ingress_get "$GRAFANA" /api/datasources/proxy/uid/loki/prometheus/api/v1/rules; }
 log_alert_active() {
@@ -86,6 +87,15 @@ rules_healthy() { # Prometheus & Loki
 loki_query() { # loki_query <LogQL> <since, ns>
   ingress_get "$GRAFANA" /api/datasources/proxy/uid/loki/loki/api/v1/query_range --get \
     --data-urlencode "query=$1" --data-urlencode "start=$2"
+}
+# One request = one trace through every hop. Visitor request -> ingress -> web -> api -> PostgreSQL
+trace_end_to_end() {
+  page_shows_db_time >/dev/null || true # Fresh request to trace
+  local query
+  query="{resource.service.name=\"traefik\"} >> {resource.service.name=\"web\" && resource.k8s.namespace.name=\"${NS}\"}"
+  query+=" >> {resource.service.name=\"api\"} >> {span.db.system=\"postgresql\" || span.db.system.name=\"postgresql\"}"
+  ingress_get "$GRAFANA" /api/datasources/proxy/uid/tempo/api/search --get --data-urlencode "q=${query}" --data-urlencode limit=1 |
+    jq -e '.traces | length > 0' >/dev/null
 }
 loki_has() { jq -e '.data.result | length > 0' >/dev/null <<<"$(loki_query "$@")"; }
 # Failed query must NOT pass for "nothing found"
@@ -179,12 +189,19 @@ test_env() {
     retry 60 loki_has "{namespace=\"${NS}\", app=\"web\"} |= \"${marker}\"" "$since"
   check "Stack trace = one entry" \
     retry 30 loki_has "{namespace=\"${NS}\", app=\"web\"} | stream=\"stderr\" |~ \"Error\" |~ \"\\n +at \"" "$since"
+  check "Trace: ingress -> web -> api -> PostgreSQL" retry 120 trace_end_to_end
+  check "Service graph: web -> api" \
+    retry 120 prometheus_query 'traces_service_graph_request_total{client="web", server="api"}' 'length > 0'
 
   echo "Checks & alerts"
   check "Check passes: page" retry 180 check_passes web-page
   check "Check passes: API" retry 60 check_passes api-status
   check "Alert rules healthy" retry 120 rules_healthy
   check "Loki loaded all rule files" loki_rules_loaded
+  local slos
+  slos="$(cat apps/*/slo.yaml | command grep -c '^  - name:')" # Every SLO of every service
+  check "SLOs computed (Sloth rules)" \
+    retry 60 prometheus_query "sloth_slo_info{namespace=\"${NS}\"}" "length == ${slos}"
   check "No availability alert" \
     retry 60 no_alert_active 'WebPageBroken|APINotAnswering|WebServerErrors'
 
@@ -202,6 +219,7 @@ test_env() {
   kubectl -n "$NS" annotate cluster db cnpg.io/hibernation=on --overwrite >/dev/null
   check "api: no answer" retry 120 alert_active APINotAnswering
   check "web: page doesn't load" retry 120 alert_active WebPageBroken
+  check "SLO: journey budget burning" retry 60 slo_burning web-journey
   note "Waiting for API's DB connect timeout (up to ~2 min)..."
   check "api: DB errors logged, no answer" \
     retry 240 loki_has "{namespace=\"${NS}\", app=\"api\"} |~ \"Error (acquiring client|executing query)\"" "$outage"
@@ -227,7 +245,8 @@ diagnose() {
   set +e
   kubectl -n "$NS" get all,networkpolicy,cluster.postgresql.cnpg.io -o wide
   kubectl -n "$NS" get events --sort-by=.lastTimestamp | tail -30
-  for app in api web; do
+  for dir in apps/*/; do
+    app="$(basename "$dir")"
     echo "--- logs: ${app}"
     kubectl -n "$NS" logs "deploy/${app}" --tail=50 --all-containers
   done

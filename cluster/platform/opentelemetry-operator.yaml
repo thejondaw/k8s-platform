@@ -1,0 +1,17 @@
+# OpenTelemetry Operator (https://github.com/open-telemetry/opentelemetry-operator)
+# Injects auto-instrumentation into pods by annotation - app code UNCHANGED. Runs the Collector
+manager:
+  collectorImage:
+    repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+admissionWebhooks:
+  certManager:
+    enabled: false # No cert-manager: chart generates webhook cert
+  autoGenerateCert:
+    enabled: true

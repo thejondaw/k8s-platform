@@ -9,6 +9,7 @@ groups:
           severity: critical
           namespace: __NAMESPACE__
         annotations:
+          runbook_url: __RUNBOOKS__/web-page-broken.md
           summary: The page doesn't show the time from the database
           description: Synthetic check of {{ $labels.instance }} fails - web, the API or the database is down.
 
@@ -19,6 +20,7 @@ groups:
           severity: critical
           namespace: __NAMESPACE__
         annotations:
+          runbook_url: __RUNBOOKS__/api-not-answering.md
           summary: The API doesn't answer with the time from the database
           description: >-
             Synthetic check of {{ $labels.instance }} fails. If it takes the whole 5 s timeout, the API hangs:
@@ -33,6 +35,7 @@ groups:
           severity: critical
           namespace: __NAMESPACE__
         annotations:
+          runbook_url: __RUNBOOKS__/web-server-errors.md
           summary: Visitors of web get errors
           description: '{{ $value | humanizePercentage }} of requests through the ingress end with a 5xx status.'
 
@@ -42,6 +45,7 @@ groups:
           severity: warning
           namespace: __NAMESPACE__
         annotations:
+          runbook_url: __RUNBOOKS__/app-container-restarted.md
           summary: Container {{ $labels.container }} restarted
           description: >-
             A crash or a failed liveness check. Known crash: web exits on an empty or unexpected API response
@@ -58,6 +62,7 @@ groups:
           namespace: __NAMESPACE__
           bug: web-error-handler
         annotations:
+          runbook_url: __RUNBOOKS__/web-error-page-broken.md
           summary: A missing page gets a bare "Not Found" instead of the app's error page
           description: >-
             The error handler passes an object to res.render() instead of a template name and throws
@@ -71,6 +76,7 @@ groups:
           namespace: __NAMESPACE__
           bug: api-request-uuid
         annotations:
+          runbook_url: __RUNBOOKS__/api-response-lacks-request-uuid.md
           summary: The API response has no request_uuid, which web reads
           description: >-
             web passes body[0].request_uuid to the page (apps/web/src/routes/index.js),

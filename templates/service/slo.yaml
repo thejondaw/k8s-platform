@@ -1,0 +1,23 @@
+# __NAME__ SLOs. mise run slo -> deploy/charts/checks/rules/slo/__NAME__.yaml. Policy: docs/slo.md
+version: prometheus/v1
+service: NAMESPACE-__NAME__ # NAMESPACE- = namespace at deploy (Sloth rejects "__"). dev & prod rules never mix
+labels:
+  namespace: __NAMESPACE__
+slos:
+  - name: availability
+    objective: 99
+    description: /healthz answers 200 within 5 s (synthetic check, every 30 s)
+    sli:
+      raw:
+        error_ratio_query: 1 - avg(avg_over_time(probe_success{namespace="__NAMESPACE__", check="__NAME__-health"}[{{.window}}]))
+    alerting:
+      name: ServiceAvailabilityBudgetBurn
+      labels:
+        service: __NAME__
+      annotations:
+        summary: __NAME__ doesn't answer - error budget burning
+        runbook_url: __RUNBOOKS__/service-availability-budget-burn.md
+      page_alert:
+        labels: {severity: critical}
+      ticket_alert:
+        labels: {severity: warning}

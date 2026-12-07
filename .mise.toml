@@ -33,6 +33,9 @@ age = "1.4.0"
 "github:grafana/loki" = { version = "3.6.11", bin = "lokitool", platforms = { linux-x64 = { asset_pattern = "lokitool-linux-amd64.zip" }, linux-arm64 = { asset_pattern = "lokitool-linux-arm64.zip" }, macos-x64 = { asset_pattern = "lokitool-darwin-amd64.zip" }, macos-arm64 = { asset_pattern = "lokitool-darwin-arm64.zip" }, windows-x64 = { asset_pattern = "lokitool-windows-amd64.exe.zip" } } }
 uv = "0.13.12"
 "pipx:yamllint" = "1.38.0"
+"pipx:ansible-core" = "2.22.1" # Host bootstrap (ansible/)
+"pipx:ansible-lint" = "26.11.1"
+"aqua:slok/sloth" = "0.16.0" # SLO spec -> Prometheus rules
 
 [env]
 KUBECONFIG = "{{config_root}}/.kube/config" # Own kubeconfig - can't touch other clusters
@@ -70,6 +73,16 @@ depends = ["setup:tools"]
 sources = ["lefthook.yml", ".mise.toml"]
 outputs = [".git/hooks/pre-commit"]
 run = "lefthook install"
+
+[tasks.bootstrap]
+description = "Host setup: Docker, docker group, mise in shell (Ansible, asks sudo)"
+dir = "{{config_root}}/ansible"
+env = { PYTHONWARNINGS = "ignore:DSA" } # Noise from cryptography lib
+raw = true # Asks sudo password
+run = [
+  "ansible-galaxy collection install -r requirements.yml >/dev/null",
+  "ansible-playbook bootstrap.yml $(sudo -n true 2>/dev/null || echo --ask-become-pass)",
+]
 
 [tasks.doctor]
 description = "Check Docker, RAM, disk, ports"
@@ -200,8 +213,23 @@ run = [
   "scripts/telegram.sh check",
 ]
 
+[tasks."lint:ansible"]
+dir = "{{config_root}}/ansible"
+run = [
+  "ansible-galaxy collection install -r requirements.yml >/dev/null",
+  "ansible-lint --strict bootstrap.yml",
+]
+
+[tasks.slo]
+description = "SLO specs (apps/*/slo.yaml) -> Prometheus rules (Sloth)"
+run = "scripts/slo.sh generate"
+
+[tasks."service:new"]
+description = "New service from template: mise run service:new NAME"
+run = "scripts/service.sh new"
+
 [tasks."lint:rules"]
-description = "Alert rules (promtool, lokitool)"
+description = "Alert & SLO rules (promtool, lokitool, Sloth up to date)"
 run = "scripts/rules.sh"
 
 [tasks."lint:helm"]
@@ -218,7 +246,7 @@ run = [
 [tasks.test]
 description = "Unit tests (known bugs = test.failing)"
 depends = ["setup:deps:*"]
-run = ["npm --prefix apps/api test", "npm --prefix apps/web test"]
+run = "for dir in apps/*/; do npm --prefix \"$dir\" test || exit 1; done"
 
 [tasks.report]
 description = "App findings: ESLint, CVEs - report only"

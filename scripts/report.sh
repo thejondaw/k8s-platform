@@ -2,7 +2,8 @@
 # App report: ESLint + vulnerable deps -> reports/. Findings NEVER fail, only broken tool
 set -euo pipefail
 
-APPS=(api web)
+APPS=()
+for dir in apps/*/; do APPS+=("$(basename "$dir")"); done
 OUT="reports"
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -22,8 +23,12 @@ for app in "${APPS[@]}"; do
   dir="${OUT}/${app}"
   mkdir -p "$dir"
 
-  # Exit 1 = findings, 2 = ESLint broken
-  (cd "apps/${app}" && npx eslint --format json --output-file "../../${dir}/eslint.json" ./src) || [ $? -eq 1 ]
+  # Exit 1 = findings, 2 = ESLint broken. No ESLint in app = empty report
+  if [ -x "apps/${app}/node_modules/.bin/eslint" ]; then
+    (cd "apps/${app}" && npx eslint --format json --output-file "../../${dir}/eslint.json" ./src) || [ $? -eq 1 ]
+  else
+    echo '[]' >"${dir}/eslint.json"
+  fi
 
   trivy fs --quiet --scanners vuln --format json --output "${dir}/trivy.json" "apps/${app}/package-lock.json"
   # SARIF paths relative to repo root

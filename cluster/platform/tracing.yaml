@@ -1,0 +1,67 @@
+# Tracing pipeline: app pods -> Collector -> Tempo. Applied by scripts/cluster.sh after the operator
+# Pod opts in: annotation instrumentation.opentelemetry.io/inject-nodejs: monitoring/nodejs
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: traces
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: local-k8s-platform
+spec:
+  mode: deployment
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter: # Drop data, don't crash
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      batch: {}
+    exporters:
+      otlp/tempo:
+        endpoint: tempo.monitoring:4317
+        tls:
+          insecure: true # In-cluster
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [otlp/tempo]
+---
+# Node.js auto-instrumentation: http (in & out), express routes, pg queries
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: nodejs
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: local-k8s-platform
+spec:
+  exporter:
+    endpoint: http://traces-collector.monitoring:4318
+  propagators: [tracecontext, baggage]
+  sampler:
+    type: parentbased_always_on # Every request. Local volume is tiny
+  nodejs:
+    env:
+      - name: OTEL_NODE_ENABLED_INSTRUMENTATIONS # Rest (fs, dns, net) = noise
+        value: http,express,pg
+      - name: OTEL_NODE_RESOURCE_DETECTORS # Default asks cloud metadata (GCP) - warning in logs
+        value: env,host,os
+      - name: OTEL_METRICS_EXPORTER # Metrics: Prometheus already
+        value: none
+      - name: OTEL_LOGS_EXPORTER # Logs: Fluent Bit already
+        value: none

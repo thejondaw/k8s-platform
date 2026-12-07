@@ -3,19 +3,23 @@
 #   lint | render DIR | scan (trivy on RENDERED manifests - raw charts get skipped)
 set -euo pipefail
 
-# name | namespace | chart | values files
+# name | namespace | chart | values files (paths from repo root)
 COMBINATIONS=(
-  "database-local | dev  | deploy/charts/database | database.yaml local.yaml"
-  "database-prod  | prod | deploy/charts/database | database.yaml prod.yaml"
-  "api-local      | dev  | deploy/charts/app      | api.yaml local.yaml"
-  "api-prod       | prod | deploy/charts/app      | api.yaml prod.yaml"
-  "web-local      | dev  | deploy/charts/app      | web.yaml local.yaml"
-  "web-prod       | prod | deploy/charts/app      | web.yaml prod.yaml"
-  "web-dev-loop   | dev  | deploy/charts/app      | web.yaml local.yaml dev-loop.yaml"
+  "database-local | dev  | deploy/charts/database | deploy/values/database.yaml deploy/values/local.yaml"
+  "database-prod  | prod | deploy/charts/database | deploy/values/database.yaml deploy/values/prod.yaml"
   "checks-local   | dev  | deploy/charts/checks   | "
-  "checks-prod    | prod | deploy/charts/checks   | prod.yaml"
+  "checks-prod    | prod | deploy/charts/checks   | deploy/values/prod.yaml"
   "argocd-prod    | argocd | deploy/argocd        | "
 )
+# Every service: apps/<name>/values.yaml
+for values in apps/*/values.yaml; do
+  app="$(basename "$(dirname "$values")")"
+  COMBINATIONS+=(
+    "${app}-local    | dev  | deploy/charts/app | ${values} deploy/values/local.yaml"
+    "${app}-prod     | prod | deploy/charts/app | ${values} deploy/values/prod.yaml"
+    "${app}-dev-loop | dev  | deploy/charts/app | ${values} deploy/values/local.yaml deploy/values/dev-loop.yaml"
+  )
+done
 
 each() {
   local action="$1" out="${2:-}" failed=0 combination name namespace chart files args file output
@@ -23,7 +27,7 @@ each() {
     IFS='|' read -r name namespace chart files <<<"$combination"
     read -r name <<<"$name"; read -r namespace <<<"$namespace"; read -r chart <<<"$chart"
     args=(--namespace "$namespace")
-    for file in $files; do args+=(-f "deploy/values/${file}"); done
+    for file in $files; do args+=(-f "$file"); done
     # Set by Skaffold / Argo CD at deploy
     if [ "$chart" = "deploy/charts/app" ]; then
       args+=(--set image.repository=check --set image.tag=check)

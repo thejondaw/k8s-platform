@@ -14,8 +14,16 @@ blackboxExporter:
 
 interval: 30s
 
+# Alert -> runbook_url = <runbooks>/<alert>.md. Shown in Alertmanager, Grafana & Telegram
+runbooks: https://github.com/thejondaw/local-k8s-platform/blob/main/docs/runbooks
+
 # What client expects (blackbox exporter modules)
 modules:
+  http_2xx: # Any 2xx within 5 s. Golden path services (deploy/charts/app syntheticCheck)
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: []
   page: # Time from DB on page = web -> api -> PostgreSQL OK
     prober: http
     timeout: 5s

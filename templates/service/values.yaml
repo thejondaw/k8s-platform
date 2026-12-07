@@ -1,0 +1,17 @@
+# __NAME__: deploy values. Chart & defaults: deploy/charts/app. Per env: deploy/values/<env>.yaml
+containerPort: 3000
+
+# Traces: OTel Operator injects Node.js auto-instrumentation (cluster/platform/tracing.yaml)
+podAnnotations:
+  instrumentation.opentelemetry.io/inject-nodejs: monitoring/nodejs
+
+readinessProbe:
+  path: /healthz
+
+# Blackbox calls /healthz every 30 s -> SLO availability (slo.yaml)
+syntheticCheck:
+  enabled: true
+  path: /healthz
+
+networkPolicy:
+  allowFromApps: [blackbox-exporter] # + callers of this service

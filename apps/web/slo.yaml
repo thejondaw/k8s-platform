@@ -1,0 +1,61 @@
+# SLOs of web - what a visitor gets. mise run slo -> deploy/charts/checks/rules/slo/web.yaml
+# Burn-rate alerts (Google SRE Workbook): page = budget gone in ~2 days, ticket = slow leak
+version: prometheus/v1
+service: NAMESPACE-web # NAMESPACE- = namespace at deploy (Sloth rejects "__"). dev & prod rules never mix
+labels:
+  namespace: __NAMESPACE__
+slos:
+  # Journey: page shows time from DB = web -> api -> PostgreSQL works
+  - name: journey
+    objective: 99
+    description: Page shows the time from the database (synthetic check, every 30 s)
+    sli:
+      raw:
+        error_ratio_query: 1 - avg(avg_over_time(probe_success{namespace="__NAMESPACE__", check="web-page"}[{{.window}}]))
+    alerting:
+      name: WebJourneyBudgetBurn
+      annotations:
+        summary: Visitors can't get the page - error budget burning
+        runbook_url: __RUNBOOKS__/web-journey-budget-burn.md
+      page_alert:
+        labels: {severity: critical}
+      ticket_alert:
+        labels: {severity: warning}
+
+  # Real traffic through ingress: 5xx = error
+  - name: requests
+    objective: 99.5
+    description: Requests through the ingress end without a 5xx status
+    sli:
+      events:
+        error_query: sum(rate(traefik_service_requests_total{service="__NAMESPACE__-web-http@kubernetes", code=~"5.."}[{{.window}}]))
+        total_query: sum(rate(traefik_service_requests_total{service="__NAMESPACE__-web-http@kubernetes"}[{{.window}}]))
+    alerting:
+      name: WebRequestsBudgetBurn
+      annotations:
+        summary: Visitors get 5xx errors - error budget burning
+        runbook_url: __RUNBOOKS__/web-requests-budget-burn.md
+      page_alert:
+        labels: {severity: critical}
+      ticket_alert:
+        labels: {severity: warning}
+
+  # Slower than 300 ms = error. Traefik buckets: 0.1, 0.3, 1.2, 5
+  - name: latency
+    objective: 99
+    description: Requests through the ingress answered within 300 ms
+    sli:
+      events:
+        error_query: >-
+          sum(rate(traefik_service_request_duration_seconds_count{service="__NAMESPACE__-web-http@kubernetes"}[{{.window}}]))
+          - sum(rate(traefik_service_request_duration_seconds_bucket{service="__NAMESPACE__-web-http@kubernetes", le="0.3"}[{{.window}}]))
+        total_query: sum(rate(traefik_service_request_duration_seconds_count{service="__NAMESPACE__-web-http@kubernetes"}[{{.window}}]))
+    alerting:
+      name: WebLatencyBudgetBurn
+      annotations:
+        summary: Pages are slow - latency budget burning
+        runbook_url: __RUNBOOKS__/web-latency-budget-burn.md
+      page_alert:
+        labels: {severity: critical}
+      ticket_alert:
+        labels: {severity: warning}

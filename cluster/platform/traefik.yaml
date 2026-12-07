@@ -1,0 +1,15 @@
+# Traefik built into k3s: extra values via HelmChartConfig (https://docs.k3s.io/helm#customizing-packaged-components-with-helmchartconfig)
+# Ingress starts every trace - span covers the whole request as the visitor sees it
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    tracing:
+      otlp:
+        enabled: true
+        http:
+          enabled: true
+          endpoint: http://traces-collector.monitoring:4318/v1/traces

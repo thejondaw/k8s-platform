@@ -5,24 +5,18 @@ repoURL: "" # Set by root app
 targetRevision: main
 namespace: prod
 environmentValues: prod.yaml # deploy/values/<file>
+runbooks: https://github.com/thejondaw/local-k8s-platform/blob/main/docs/runbooks # Alert -> <runbooks>/<alert>.md
 
 images:
   repository: "" # Set by root app: ghcr.io/<owner>/<repo>
   # CI image of EXACTLY the deployed commit. Right after merge pods may wait for CI
   tag: sha-$ARGOCD_APP_REVISION_SHORT
 
-# name -> Application prod-<name> | chart: deploy/charts/<chart> | values: deploy/values/<file>
+# Shared pieces: name -> Application prod-<name> | chart: deploy/charts/<chart> | values: deploy/values/<file>
+# Services (apps/*): ApplicationSet, templates/services.yaml
 apps:
   - name: db
     chart: database
     values: database.yaml
-  - name: api
-    chart: app
-    values: api.yaml
-    image: api
-  - name: web
-    chart: app
-    values: web.yaml
-    image: web
   - name: checks
     chart: checks

@@ -1,6 +1,10 @@
 # API: internal, ONLY web reaches it. Reads time from PostgreSQL
 containerPort: 3000
 
+# Traces: OTel Operator injects Node.js auto-instrumentation (cluster/platform/tracing.yaml)
+podAnnotations:
+  instrumentation.opentelemetry.io/inject-nodejs: monitoring/nodejs
+
 env:
   DBHOST: db-rw # Primary (read-write)
   DBPORT: "5432"

@@ -1,0 +1,48 @@
+# __NAME__: build & deploy to dev. Included by root skaffold.yaml (requires)
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: __NAME__
+
+build:
+  local:
+    push: true
+  artifacts:
+    - image: __NAME__
+      context: .
+
+deploy:
+  helm:
+    releases:
+      - name: __NAME__
+        chartPath: ../../deploy/charts/app
+        namespace: dev
+        valuesFiles:
+          - values.yaml
+          - ../../deploy/values/local.yaml
+        setValueTemplates:
+          # __VAR__ = name with "-" -> "_" (Skaffold env var naming)
+          image.repository: "{{.IMAGE_REPO___VAR__}}"
+          image.tag: "{{.IMAGE_TAG___VAR__}}{{with .IMAGE_DIGEST___VAR__}}@{{.}}{{end}}" # Tag + digest = exact image
+
+profiles:
+  # Auto-on for "skaffold dev": saved file synced into container, node restarts. NO rebuild
+  - name: dev-loop
+    activation:
+      - command: dev
+    patches:
+      - op: add
+        path: /build/artifacts/0/docker
+        value: {target: dev}
+      - op: add
+        path: /build/artifacts/0/sync
+        value:
+          manual:
+            - {src: "src/**", dest: "."}
+          hooks:
+            after:
+              - container:
+                  command: ["sh", "-c", "date > /tmp/dev-loop/restart"]
+      - op: add
+        path: /deploy/helm/releases/0/valuesFiles/-
+        value: ../../deploy/values/dev-loop.yaml

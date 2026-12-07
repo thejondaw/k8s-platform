@@ -1,5 +1,5 @@
 # GitOps: Argo CD keeps namespace prod = branch main. Installed by mise run prod
-# Trimmed: 1 replica, no SSO, no ApplicationSets, no notifications
+# Trimmed: 1 replica, no SSO, no notifications. ApplicationSet: one Application per apps/<name>
 global:
   domain: argocd.localhost
 
@@ -62,6 +62,11 @@ redis:
 dex:
   enabled: false
 applicationSet:
-  replicas: 0
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 256Mi
 notifications:
   enabled: false

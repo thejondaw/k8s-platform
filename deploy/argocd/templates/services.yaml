@@ -1,0 +1,52 @@
+# Golden path: every apps/<name>/ = Application <namespace>-<name>. New service = new folder, no list to edit
+# Chart deploy/charts/app + apps/<name>/values.yaml + deploy/values/<env>.yaml. Image: <images.repository>/<name>
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: {{ .Values.namespace }}-services
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: local-k8s-platform
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: {{ required "repoURL is required" .Values.repoURL }}
+        revision: {{ .Values.targetRevision }}
+        directories:
+          - path: apps/*
+  template:
+    metadata:
+      name: {{ .Values.namespace }}-{{ "{{ .path.basename }}" }}
+      labels:
+        app.kubernetes.io/part-of: local-k8s-platform
+      finalizers: # Delete app = delete what it deployed
+        - resources-finalizer.argocd.argoproj.io/foreground
+    spec:
+      project: default
+      source:
+        repoURL: {{ .Values.repoURL }}
+        targetRevision: {{ .Values.targetRevision }}
+        path: deploy/charts/app
+        helm:
+          releaseName: {{ "'{{ .path.basename }}'" }}
+          valueFiles: # Same files as Skaffold
+            - {{ "'../../../{{ .path.path }}/values.yaml'" }}
+            - ../../values/{{ .Values.environmentValues }}
+          parameters:
+            - name: image.repository
+              value: {{ required "images.repository is required" .Values.images.repository }}/{{ "{{ .path.basename }}" }}
+            - name: image.tag
+              value: {{ .Values.images.tag | quote }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ .Values.namespace }}
+      syncPolicy:
+        automated: # Git = truth. Manual edits reverted
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
