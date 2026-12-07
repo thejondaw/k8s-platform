@@ -16,7 +16,7 @@ mise run backstage   # http://backstage.localhost:8080, enter as guest
 
 Read from GitHub, branch `main`: [catalog-info.yaml](../catalog-info.yaml) -> `apps/*/catalog-info.yaml`.
 New service = new folder -> in catalog after merge, nothing to register.
-Other branch: `BACKSTAGE_BRANCH=develop mise run backstage`.
+Other branch: `BACKSTAGE_BRANCH=develop mise run backstage`. Branch with "/" (feat/x) breaks GitHub reader - use commit SHA.
 
 ## New service from the portal
 
