@@ -1,4 +1,4 @@
-# Shared per-namespace pieces: database & checks. Included by root skaffold.yaml (requires)
+# Shared per-namespace pieces: database & checks. Included by scripts/skaffold.sh (requires)
 apiVersion: skaffold/v4beta13
 kind: Config
 metadata:

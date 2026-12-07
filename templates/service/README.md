@@ -1,6 +1,6 @@
-# __NAME__
+# ${{ values.name }}
 
-Created by `mise run service:new __NAME__` - golden path: [docs/golden-path.md](../../docs/golden-path.md).
+Created by `mise run service:new ${{ values.name }}` - golden path: [docs/golden-path.md](../../docs/golden-path.md).
 
 | File | What |
 |---|---|
@@ -12,4 +12,4 @@ Created by `mise run service:new __NAME__` - golden path: [docs/golden-path.md](
 | `slo.yaml` | SLO 99% availability -> burn-rate alerts. After edit: `mise run slo` |
 | `catalog-info.yaml` | Backstage catalog |
 
-In cluster: `http://__NAME__.<namespace>.svc`. Traces, logs, metrics - automatic.
+In cluster: `http://${{ values.name }}.<namespace>.svc`. Traces, logs, metrics - automatic.

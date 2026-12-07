@@ -121,16 +121,16 @@ run = "scripts/cluster.sh ready"
 [tasks.deploy]
 description = "Build & deploy apps to dev"
 depends = ["setup:tools", "cluster:ready"]
-run = "skaffold run"
+run = "scripts/skaffold.sh run"
 
 [tasks.dev]
 description = "Dev loop: save file -> in cluster in ~2 s"
 depends = ["setup:tools", "cluster:ready"]
-run = "skaffold dev"
+run = "scripts/skaffold.sh dev"
 
 [tasks.undeploy]
 description = "Remove apps from dev"
-run = "skaffold delete"
+run = "scripts/skaffold.sh delete"
 
 [tasks.e2e]
 description = "End-to-end checks (takes DB down ~3 min)"

@@ -1,4 +1,4 @@
-# web: build & deploy to dev. Included by root skaffold.yaml (requires)
+# web: build & deploy to dev. Included by scripts/skaffold.sh - every apps/*/skaffold.yaml
 apiVersion: skaffold/v4beta13
 kind: Config
 metadata:
