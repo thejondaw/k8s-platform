@@ -40,6 +40,8 @@ backstage:
       baseUrl: http://backstage.localhost:8080
       cors:
         origin: http://backstage.localhost:8080
+      csp:
+        upgrade-insecure-requests: false # Plain http here - else browser rewrites API calls to https -> NetworkError
       database:
         client: pg
         pluginDivisionMode: schema # One database, schema per plugin - owner needs no CREATEDB
