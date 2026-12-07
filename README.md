@@ -11,28 +11,23 @@ Apps `apps/api` & `apps/web` have known bugs **ON PURPOSE**. Code is NOT fixed -
 
 ## Start
 
-Linux, 4 GB RAM min (8 recommended). Copy-paste for your system.
+Linux, 4 GB RAM min (8 recommended). Needs `git` & `curl` - most systems have them.
 
-### 1. Docker + git
-
-Ubuntu / Debian / Fedora:
+### Ubuntu / Debian / Fedora / Arch
 
 ```sh
-sudo apt install -y git curl 2>/dev/null || sudo dnf install -y git curl
-curl -fsSL https://get.docker.com | sudo sh
-sudo systemctl enable --now docker
-sudo usermod -aG docker $USER
+curl https://mise.run | sh
+git clone https://github.com/thejondaw/local-k8s-platform.git
+cd local-k8s-platform
+~/.local/bin/mise trust
+~/.local/bin/mise run bootstrap   # Ansible: Docker, docker group, mise in shell. Asks sudo password
 ```
 
-Arch:
+[`ansible/bootstrap.yml`](ansible/bootstrap.yml) - idempotent, rerun = only checks. Docker already installed = kept.
 
-```sh
-sudo pacman -S --needed git curl docker docker-buildx
-sudo systemctl enable --now docker
-sudo usermod -aG docker $USER
-```
+### NixOS
 
-NixOS - add to `/etc/nixos/configuration.nix` (`<you>` = your user), then `sudo nixos-rebuild switch`:
+Add to `/etc/nixos/configuration.nix` (`<you>` = your user), then `sudo nixos-rebuild switch`:
 
 ```nix
 virtualisation.docker.enable = true;
@@ -41,34 +36,23 @@ programs.nix-ld.enable = true; # mise downloads prebuilt binaries
 environment.systemPackages = with pkgs; [ git curl ];
 ```
 
-### 2. mise
-
 ```sh
 curl https://mise.run | sh
-```
-
-Hook into your shell - ONE line, for your shell:
-
-```sh
-echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc                  # bash
-echo 'eval "$(~/.local/bin/mise activate zsh)"' >> ~/.zshrc                    # zsh
-echo '~/.local/bin/mise activate fish | source' >> ~/.config/fish/config.fish  # fish
-```
-
-### 3. Log out & back in
-
-Docker group & mise apply only to NEW sessions. Reboot works too.
-
-### 4. Run
-
-```sh
+echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc  # fish: echo '~/.local/bin/mise activate fish | source' >> ~/.config/fish/config.fish
 git clone https://github.com/thejondaw/local-k8s-platform.git
-cd local-k8s-platform
-mise trust && cd .   # Installs everything else (~2 min first time)
-mise run doctor      # Check: all green?
-mise run up          # Cluster + platform
-mise run deploy      # Apps -> namespace dev
-mise run prod        # Argo CD + prod from main. Prints all URLs
+cd local-k8s-platform && ~/.local/bin/mise trust
+```
+
+### Run
+
+**Log out & back in** first - docker group & mise apply only to NEW sessions.
+
+```sh
+cd local-k8s-platform   # Installs everything else (~2 min first time)
+mise run doctor         # Check: all green?
+mise run up             # Cluster + platform
+mise run deploy         # Apps -> namespace dev
+mise run prod           # Argo CD + prod from main. Prints all URLs
 ```
 
 ## Commands
@@ -77,6 +61,7 @@ All: `mise tasks`
 
 | `mise run ...` | What |
 |---|---|
+| `bootstrap` | Host setup: Docker, mise in shell (Ansible) |
 | `up` / `stop` / `down` | Cluster: create / pause / DELETE |
 | `dev` | Dev loop (file sync) |
 | `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
@@ -104,6 +89,7 @@ Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8
 ## Map
 
 ```
+ansible/              Host setup playbook (mise run bootstrap)
 apps/                 api & web (Node.js) + Dockerfiles
 cluster/
   k3d.yaml            Cluster: node, registry, ingress
@@ -127,6 +113,7 @@ lefthook.yml          Git hooks
 | Tool | Role | Driven by |
 |---|---|---|
 | mise | Installs pinned tools, runs tasks | `.mise.toml`, `mise.lock` |
+| Ansible | Host setup: Docker, docker group, mise in shell | `ansible/bootstrap.yml` |
 | Docker | Runs cluster, builds images | System service |
 | k3d | Kubernetes (k3s) in Docker + image registry | `cluster/k3d.yaml` |
 | Traefik | Ingress `*.localhost:8080` | Built into k3s |

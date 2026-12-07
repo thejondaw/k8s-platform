@@ -660,6 +660,14 @@ url = "https://nodejs.org/dist/v22.23.5/node-v22.23.5-darwin-x64.tar.gz"
 checksum = "sha256:4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3"
 url = "https://nodejs.org/dist/v22.23.5/node-v22.23.5-win-x64.zip"
 
+[[tools."pipx:ansible-core"]]
+version = "2.22.1"
+backend = "pipx:ansible-core"
+
+[[tools."pipx:ansible-lint"]]
+version = "26.11.1"
+backend = "pipx:ansible-lint"
+
 [[tools."pipx:yamllint"]]
 version = "1.38.0"
 backend = "pipx:yamllint"

@@ -4,6 +4,7 @@ ignore: |
   node_modules/
   **/templates/
   *.enc.yaml
+  ansible/collections/
 
 rules:
   document-start: disable
