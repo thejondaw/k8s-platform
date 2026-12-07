@@ -39,6 +39,11 @@ registries:
           - http://k3d-registry.localhost:5000
 
 options:
+  k3s:
+    extraArgs:
+      # Own Traefik release (cluster/platform/traefik.yaml) - same on any cluster
+      - arg: --disable=traefik
+        nodeFilters: [server:*]
   k3d:
     wait: true
     timeout: 180s

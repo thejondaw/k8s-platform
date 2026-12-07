@@ -15,5 +15,5 @@ ingress:
   enabled: true
 
 networkPolicy:
-  allowFromNamespaces: [kube-system] # Traefik
+  allowFromNamespaces: [traefik]
   allowFromApps: [blackbox-exporter]
