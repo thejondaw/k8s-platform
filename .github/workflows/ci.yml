@@ -15,6 +15,30 @@ concurrency: # New push to PR cancels old run
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Docs-only PR (*.md, docs/, LICENSE) = lint only, ~2 min. Pushes ALWAYS run everything
+  changes:
+    name: Changed files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ] && files="$(gh pr diff "$PR" --repo "$REPO" --name-only)" && [ -n "$files" ]; then
+            grep -qvE '(\.md$|^docs/|^LICENSE$)' <<<"$files" || code=false
+          fi
+          echo "code=$code" >>"$GITHUB_OUTPUT"
+          echo "Code changed: $code"
+
   lint:
     name: Lint platform code
     runs-on: ubuntu-24.04
@@ -45,6 +69,8 @@ jobs:
 
   test:
     name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -59,6 +85,8 @@ jobs:
   # Known bugs reported, NEVER fail
   report:
     name: App report
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -79,6 +107,8 @@ jobs:
   # Built & scanned every run. SAME tarball gets published - no rebuild
   images:
     name: Image (${{ matrix.app }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -251,7 +281,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [lint, test, report, images, e2e, publish, release, security-tab]
+    needs: [changes, lint, test, report, images, e2e, publish, release, security-tab]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
