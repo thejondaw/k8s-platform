@@ -40,7 +40,7 @@ Other drills: `mise run scenario:load` (DB connection per request -> latency & C
 | Observability | Metrics, logs, traces (OpenTelemetry, no app code changes) - linked in Grafana |
 | Database | PostgreSQL by CloudNativePG: replicas, failover, generated passwords |
 | Security | NetworkPolicies, non-root read-only containers, signed images + SBOM, SOPS-encrypted secrets, CVE scans |
-| CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d, publish |
+| CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d AND kind, publish |
 | Golden path | `mise run service:new NAME` -> service with CI, deploy, SLO, alerts, traces. Found by folder: [docs/golden-path.md](docs/golden-path.md) |
 | Developer portal | Backstage: service catalog, Kubernetes view, **New service** form -> PR. [docs/backstage.md](docs/backstage.md) |
 | Host setup | Ansible playbook, one command |
@@ -98,7 +98,7 @@ All: `mise tasks`
 | `mise run ...` | What |
 |---|---|
 | `bootstrap` | Host setup: Docker, mise in shell (Ansible) |
-| `up` / `stop` / `down` | Cluster: create / pause / DELETE |
+| `up` / `stop` / `down` | Cluster: create / pause / DELETE. k3d by default, `CLUSTER_PROVIDER=kind` - kind |
 | `dev` | Dev loop (file sync) |
 | `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
 | `urls` | Addresses & passwords |
@@ -137,7 +137,7 @@ templates/
   backstage/          Backstage Software Template "New service"
 catalog-info.yaml     Backstage catalog root: system, team, database
 cluster/
-  k3d.yaml            Cluster: node, registry, ingress
+  k3d/, kind/         Cluster per provider (CLUSTER_PROVIDER): node, registry, ingress port
   platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD, Backstage
   telegram/           Alert route + ENCRYPTED bot token
 deploy/
@@ -161,7 +161,8 @@ lefthook.yml          Git hooks
 | mise | Installs pinned tools, runs tasks | `.mise.toml`, `mise.lock` |
 | Ansible | Host setup: Docker, docker group, mise in shell | `ansible/bootstrap.yml` |
 | Docker | Runs cluster, builds images | System service |
-| k3d | Kubernetes (k3s) in Docker + image registry | `cluster/k3d.yaml` |
+| k3d | Kubernetes (k3s) in Docker + image registry. Default | `cluster/k3d/` |
+| kind | Same platform on upstream Kubernetes in Docker: `CLUSTER_PROVIDER=kind`. CI runs E2E on both | `cluster/kind/` |
 | Traefik | Ingress `*.localhost:8080`, starts every trace | `cluster/platform/traefik.yaml` |
 | Helm | Installs platform & apps | `scripts/cluster.sh`, Skaffold, Argo CD |
 | Skaffold | Build -> registry -> deploy to `dev` | `apps/*/skaffold.yaml`, `deploy/skaffold.yaml` (`scripts/skaffold.sh` joins them) |
