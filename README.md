@@ -4,10 +4,44 @@
 [![Release](https://img.shields.io/github/v/release/thejondaw/local-k8s-platform)](https://github.com/thejondaw/local-k8s-platform/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Local Kubernetes dev environment. **$0, no cloud.**
-Same images, charts, DB, secrets & GitOps as "prod" - only values differ.
+**Incident training ground on Kubernetes.** Production-grade platform + apps buggy BY DESIGN.
+Break things, get paged, follow the runbook, find the cause in metrics -> logs -> traces. **$0, runs on a laptop.**
 
-Apps `apps/api` & `apps/web` have known bugs **ON PURPOSE**. Code is NOT fixed - platform DETECTS bugs.
+## Why
+
+| | |
+|---|---|
+| **Problem** | On-call engineers learn on real incidents. Shared staging is expensive, breaking it for practice blocks other teams. Incidents take hours: people don't know where to look |
+| **Solution** | Laptop copy of the production platform - same images, charts, GitOps, alerts & SLOs as `prod`, only values differ. Services have known bugs **ON PURPOSE**, code NOT fixed - platform DETECTS them |
+| **Drill** | Inject a failure, get the real alert, follow the runbook, prove the root cause with data |
+| **Measure** | Time to first action, time to root cause, MTTR per drill |
+
+## Drill: database outage
+
+```sh
+mise run scenario:db-outage   # DB down 3 min, then back
+```
+
+1. **Detect** - `APINotAnswering`, `WebPageBroken` fire. In `prod`: Telegram message with runbook link
+2. **Assess** - Grafana -> **SLO / Detail**: journey error budget burning, how fast
+3. **Diagnose** - runbook [api-not-answering](docs/runbooks/api-not-answering.md):
+   trace shows API request hanging 5 s, logs show `Error acquiring client`, DB pods gone
+4. **Root cause** - known bug `api-no-response`: on a DB error the API never answers, so one DB blip = page hangs for every visitor
+5. **Recover** - DB back, page works. Script prints how long the visitor waited
+
+Other drills: `mise run scenario:load` (DB connection per request -> latency & CPU). Bugs list: [Known bugs](#known-bugs).
+
+## Inside
+
+| | |
+|---|---|
+| GitOps | Argo CD app-of-apps, `main` = prod. Releases from Conventional Commits |
+| Reliability | 4 SLOs, multi-window burn-rate alerts, error budget policy, runbook per alert |
+| Observability | Metrics, logs, traces (OpenTelemetry, no app code changes) - linked in Grafana |
+| Database | PostgreSQL by CloudNativePG: replicas, failover, generated passwords |
+| Security | NetworkPolicies, non-root read-only containers, signed images + SBOM, SOPS-encrypted secrets, CVE scans |
+| CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d, publish |
+| Host setup | Ansible playbook, one command |
 
 ## Start
 
