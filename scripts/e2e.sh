@@ -24,7 +24,7 @@ deploy() {
   mkdir -p dist
   printf '{"builds":[%s]}\n' "$(IFS=,; echo "${builds[*]}")" >dist/e2e-artifacts.json
   cat dist/e2e-artifacts.json
-  skaffold deploy --build-artifacts dist/e2e-artifacts.json
+  scripts/skaffold.sh deploy --build-artifacts dist/e2e-artifacts.json
 }
 
 # --- test ---

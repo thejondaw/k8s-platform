@@ -1,29 +1,29 @@
-# __NAME__: build & deploy to dev. Included by root skaffold.yaml (requires)
+# ${{ values.name }}: build & deploy to dev. Included by scripts/skaffold.sh - every apps/*/skaffold.yaml
 apiVersion: skaffold/v4beta13
 kind: Config
 metadata:
-  name: __NAME__
+  name: ${{ values.name }}
 
 build:
   local:
     push: true
   artifacts:
-    - image: __NAME__
+    - image: ${{ values.name }}
       context: .
 
 deploy:
   helm:
     releases:
-      - name: __NAME__
+      - name: ${{ values.name }}
         chartPath: ../../deploy/charts/app
         namespace: dev
         valuesFiles:
           - values.yaml
           - ../../deploy/values/local.yaml
         setValueTemplates:
-          # __VAR__ = name with "-" -> "_" (Skaffold env var naming)
-          image.repository: "{{.IMAGE_REPO___VAR__}}"
-          image.tag: "{{.IMAGE_TAG___VAR__}}{{with .IMAGE_DIGEST___VAR__}}@{{.}}{{end}}" # Tag + digest = exact image
+          # Skaffold env vars: name with "-" -> "_"
+          image.repository: "{{.IMAGE_REPO_${{ values.name | replace("-", "_") }}}}"
+          image.tag: "{{.IMAGE_TAG_${{ values.name | replace("-", "_") }}}}{{with .IMAGE_DIGEST_${{ values.name | replace("-", "_") }}}}@{{.}}{{end}}" # Tag + digest = exact image
 
 profiles:
   # Auto-on for "skaffold dev": saved file synced into container, node restarts. NO rebuild

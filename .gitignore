@@ -19,3 +19,4 @@ kubeconfig*
 *.swp
 .DS_Store
 ansible/collections/
+.skaffold/skaffold.yaml

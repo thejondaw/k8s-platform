@@ -128,7 +128,7 @@ Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8
 ```
 ansible/              Host setup playbook (mise run bootstrap)
 apps/<name>/          Service = folder: code, Dockerfile, values, Skaffold module, SLO, catalog entry
-templates/service/    Golden path template (mise run service:new)
+templates/service/    Golden path template (mise run service:new, Backstage)
 cluster/
   k3d.yaml            Cluster: node, registry, ingress
   platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD
@@ -144,7 +144,7 @@ docs/                 SLOs & error budget policy, golden path, runbook per alert
 scripts/              What mise tasks run
 .github/              CI, branch rules, release notes template
 .mise.toml            Tools (PINNED) & tasks
-skaffold.yaml         Build & deploy to dev: modules of apps/*
+templates/service-slo/ SLO rules of the template (generated, mise run slo)
 lefthook.yml          Git hooks
 ```
 
@@ -158,7 +158,7 @@ lefthook.yml          Git hooks
 | k3d | Kubernetes (k3s) in Docker + image registry | `cluster/k3d.yaml` |
 | Traefik | Ingress `*.localhost:8080` | Built into k3s |
 | Helm | Installs platform & apps | `scripts/cluster.sh`, Skaffold, Argo CD |
-| Skaffold | Build -> registry -> deploy to `dev` | `skaffold.yaml` |
+| Skaffold | Build -> registry -> deploy to `dev` | `apps/*/skaffold.yaml`, `deploy/skaffold.yaml` (`scripts/skaffold.sh` joins them) |
 | CloudNativePG | PostgreSQL: replicas, failover, passwords | `deploy/charts/database` |
 | Prometheus | Metrics & alert rules | `cluster/platform/kube-prometheus-stack.yaml`, `deploy/charts/checks/rules` |
 | Blackbox exporter | Synthetic checks - calls pages like a user | `deploy/charts/checks/values.yaml` |
