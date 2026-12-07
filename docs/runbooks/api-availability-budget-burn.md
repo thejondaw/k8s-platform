@@ -21,7 +21,7 @@ web depends on api for every page - api budget burn = web journey burn.
 3. DB:
    ```sh
    kubectl -n <ns> get cluster.postgresql.cnpg.io db   # STATUS: "Cluster in healthy state"?
-kubectl -n <ns> get pods -l cnpg.io/cluster=db
+   kubectl -n <ns> get pods -l cnpg.io/cluster=db
    ```
 4. Logs `{namespace="<ns>", app="api"} |~ "Error"`.
 

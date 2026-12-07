@@ -1,0 +1,31 @@
+# Trace storage (https://grafana.com/docs/tempo/latest/). Collector sends, Grafana queries
+# metrics-generator: service graph & RED metrics from spans -> Prometheus (remote write)
+tempo:
+  reportingEnabled: false
+  retention: 72h # Same as logs
+  metricsGenerator:
+    enabled: true
+    storage:
+      path: /var/tempo/generator
+      remote_write:
+        - url: http://monitoring-kube-prometheus-prometheus.monitoring:9090/api/v1/write
+          send_exemplars: true # Metric point -> trace
+    processor:
+      service_graphs:
+        dimensions: [k8s.namespace.name]
+      span_metrics:
+        dimensions: [k8s.namespace.name]
+  overrides:
+    defaults:
+      metrics_generator:
+        processors: [service-graphs, span-metrics]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+
+persistence:
+  enabled: true
+  size: 5Gi

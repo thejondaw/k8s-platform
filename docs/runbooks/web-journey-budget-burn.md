@@ -21,7 +21,7 @@ Visitors get no page or a page without data. At page burn rate the whole monthly
 4. ```sh
    kubectl -n <ns> get pods
    kubectl -n <ns> get cluster.postgresql.cnpg.io db   # STATUS: "Cluster in healthy state"?
-kubectl -n <ns> get pods -l cnpg.io/cluster=db
+   kubectl -n <ns> get pods -l cnpg.io/cluster=db
    ```
 
 ## Fix

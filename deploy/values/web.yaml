@@ -1,6 +1,10 @@
 # Web: public frontend, calls API, behind Traefik
 containerPort: 4000
 
+# Traces: OTel Operator injects Node.js auto-instrumentation (cluster/platform/tracing.yaml)
+podAnnotations:
+  instrumentation.opentelemetry.io/inject-nodejs: monitoring/nodejs
+
 env:
   API_HOST: http://api
 

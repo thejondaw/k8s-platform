@@ -88,6 +88,15 @@ loki_query() { # loki_query <LogQL> <since, ns>
   ingress_get "$GRAFANA" /api/datasources/proxy/uid/loki/loki/api/v1/query_range --get \
     --data-urlencode "query=$1" --data-urlencode "start=$2"
 }
+# One request = one trace through every hop. Visitor request -> ingress -> web -> api -> PostgreSQL
+trace_end_to_end() {
+  page_shows_db_time >/dev/null || true # Fresh request to trace
+  local query
+  query="{resource.service.name=\"traefik\"} >> {resource.service.name=\"web\" && resource.k8s.namespace.name=\"${NS}\"}"
+  query+=" >> {resource.service.name=\"api\"} >> {span.db.system=\"postgresql\" || span.db.system.name=\"postgresql\"}"
+  ingress_get "$GRAFANA" /api/datasources/proxy/uid/tempo/api/search --get --data-urlencode "q=${query}" --data-urlencode limit=1 |
+    jq -e '.traces | length > 0' >/dev/null
+}
 loki_has() { jq -e '.data.result | length > 0' >/dev/null <<<"$(loki_query "$@")"; }
 # Failed query must NOT pass for "nothing found"
 loki_has_none() { jq -e '.status == "success" and (.data.result | length == 0)' >/dev/null <<<"$(loki_query "$@")"; }
@@ -180,6 +189,9 @@ test_env() {
     retry 60 loki_has "{namespace=\"${NS}\", app=\"web\"} |= \"${marker}\"" "$since"
   check "Stack trace = one entry" \
     retry 30 loki_has "{namespace=\"${NS}\", app=\"web\"} | stream=\"stderr\" |~ \"Error\" |~ \"\\n +at \"" "$since"
+  check "Trace: ingress -> web -> api -> PostgreSQL" retry 120 trace_end_to_end
+  check "Service graph: web -> api" \
+    retry 120 prometheus_query 'traces_service_graph_request_total{client="web", server="api"}' 'length > 0'
 
   echo "Checks & alerts"
   check "Check passes: page" retry 180 check_passes web-page

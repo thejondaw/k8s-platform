@@ -12,6 +12,8 @@ REGISTRY_PORT="5001"
 MONITORING_CHART_VERSION="94.4.2" # kube-prometheus-stack
 LOKI_CHART_VERSION="7.7.0"
 FLUENT_BIT_CHART_VERSION="0.59.0"
+TEMPO_CHART_VERSION="3.2.1"
+OTEL_OPERATOR_CHART_VERSION="0.130.0"
 CNPG_CHART_VERSION="0.29.2"
 ARGOCD_CHART_VERSION="10.20.4" # ONLY with prod
 
@@ -63,6 +65,13 @@ install_platform() {
     "$LOKI_CHART_VERSION" cluster/platform/loki.yaml
   install_release fluent-bit monitoring fluent-bit https://fluent.github.io/helm-charts \
     "$FLUENT_BIT_CHART_VERSION" cluster/platform/fluent-bit.yaml
+  log "Installing tracing"
+  install_release tempo monitoring tempo https://grafana-community.github.io/helm-charts \
+    "$TEMPO_CHART_VERSION" cluster/platform/tempo.yaml
+  install_release otel-operator monitoring opentelemetry-operator https://open-telemetry.github.io/opentelemetry-helm-charts \
+    "$OTEL_OPERATOR_CHART_VERSION" cluster/platform/opentelemetry-operator.yaml
+  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/tracing.yaml >/dev/null
+  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/traefik.yaml >/dev/null
   log "Installing CloudNativePG"
   install_release cnpg cnpg-system cloudnative-pg https://cloudnative-pg.github.io/charts \
     "$CNPG_CHART_VERSION" cluster/platform/cloudnative-pg.yaml

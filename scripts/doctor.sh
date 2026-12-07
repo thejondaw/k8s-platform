@@ -2,11 +2,11 @@
 # Environment check. Exit 1 = something BLOCKS the cluster
 set -uo pipefail
 
-MIN_RAM_GB=4 # Cluster + monitoring ~2.5 GB, prod +0.8 GB
-REC_RAM_GB=8
+MIN_RAM_GB=8 # Cluster + metrics, logs, traces ~3 GB, prod +1 GB, builds
+REC_RAM_GB=16
 MAX_SWAP_USED_MB=256
-MIN_DISK_FREE_GB=5
-REC_DISK_FREE_GB=10
+MIN_DISK_FREE_GB=15 # Volumes: metrics 10, traces 5, logs 2 GB + images
+REC_DISK_FREE_GB=30
 MAX_DISK_USED_PCT=85 # Kubernetes evicts pods at ~90%
 CLUSTER="local-k8s-platform"
 REGISTRY="k3d-registry.localhost"

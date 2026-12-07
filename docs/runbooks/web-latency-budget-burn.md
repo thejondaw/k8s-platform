@@ -18,7 +18,8 @@ Pages slow. Slowness is the first sign of saturation - errors usually follow.
    ```promql
    histogram_quantile(0.99, sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service="<ns>-web-http@kubernetes"}[5m])))
    ```
-3. Where is the time spent? CPU throttling of api/web/postgresql: Grafana -> **Kubernetes / Views / Pods**. DB logins per minute: `APIConnectionPerRequest` firing?
+3. Slow request -> its trace: Grafana -> **Explore -> Prometheus**, query above, click an exemplar dot -> Tempo. Or **Drilldown -> Traces**, sort by duration. The longest span is the culprit.
+4. Where is the time spent? CPU throttling of api/web/postgresql: Grafana -> **Kubernetes / Views / Pods**. DB logins per minute: `APIConnectionPerRequest` firing?
 
 ## Fix
 

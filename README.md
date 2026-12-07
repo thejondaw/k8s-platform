@@ -11,7 +11,7 @@ Apps `apps/api` & `apps/web` have known bugs **ON PURPOSE**. Code is NOT fixed -
 
 ## Start
 
-Linux, 4 GB RAM min (8 recommended). Needs `git` & `curl` - most systems have them.
+Linux, 8 GB RAM & 15 GB disk min (16 / 30 recommended). Needs `git` & `curl` - most systems have them.
 
 ### Ubuntu / Debian / Fedora / Arch
 
@@ -79,7 +79,7 @@ All: `mise tasks`
 |---|---|
 | App dev | http://web.localhost:8080 |
 | App prod | http://web.prod.localhost:8080 |
-| Grafana | http://grafana.localhost:8080 - home: cluster. Menu **Drilldown -> Logs**: logs. SLOs: **High level Sloth SLOs** |
+| Grafana | http://grafana.localhost:8080 - home: cluster. **Drilldown -> Logs / Traces**. SLOs: **High level Sloth SLOs** |
 | Prometheus | http://prometheus.localhost:8080 |
 | Alertmanager | http://alertmanager.localhost:8080 |
 | Argo CD | http://argocd.localhost:8080 |
@@ -94,7 +94,7 @@ ansible/              Host setup playbook (mise run bootstrap)
 apps/                 api & web (Node.js) + Dockerfiles
 cluster/
   k3d.yaml            Cluster: node, registry, ingress
-  platform/           Platform Helm values: monitoring, logs, PostgreSQL operator, Argo CD
+  platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD
   telegram/           Alert route + ENCRYPTED bot token
 deploy/
   charts/app/         Chart for api & web
@@ -126,6 +126,8 @@ lefthook.yml          Git hooks
 | Blackbox exporter | Synthetic checks - calls pages like a user | `deploy/charts/checks/values.yaml` |
 | Grafana | Dashboards (grafana.com presets + Known bugs) & logs | `cluster/platform/kube-prometheus-stack.yaml` |
 | Loki + Fluent Bit | Logs: collect, store, alert | `cluster/platform/loki.yaml`, `fluent-bit.yaml` |
+| OpenTelemetry Operator | Injects tracing into Node.js pods - app code UNCHANGED. Runs Collector | `cluster/platform/tracing.yaml` |
+| Tempo | Traces: store, service graph & RED metrics -> Prometheus | `cluster/platform/tempo.yaml` |
 | Alertmanager | Alerts -> Telegram (prod, critical) + runbook link | `cluster/telegram` |
 | Sloth | SLO spec -> recording rules & burn-rate alerts | `deploy/charts/checks/slo`, [docs/slo.md](docs/slo.md) |
 | Argo CD | GitOps: `prod` = branch `main` | `deploy/argocd` |
@@ -135,6 +137,22 @@ lefthook.yml          Git hooks
 | Trivy, gitleaks, hadolint, shellcheck, yamllint, actionlint, zizmor | Linters & scanners | `mise run lint` |
 | cosign, crane | Sign & push images to GHCR | CI |
 | cocogitto | Version from commits, release notes | `cog.toml` |
+
+## Observability
+
+One visitor request, three signals - linked in Grafana:
+
+```
+Traefik ──> web ──> api ──> PostgreSQL        one trace (Tempo), spans per hop & per DB call
+   │         │       │
+metrics   logs    logs                         exemplar dot -> trace, span -> logs of that pod
+```
+
+- **Metrics** (Prometheus): ingress, pods, DB, synthetic checks, SLOs
+- **Logs** (Loki): every pod, **Drilldown -> Logs**
+- **Traces** (Tempo): **Drilldown -> Traces**, or Explore -> Tempo -> **Service graph**
+
+Known bug in a trace: `pg.connect` ~40 ms vs query ~1 ms - new DB connection per request.
 
 ## SLOs
 
@@ -148,9 +166,9 @@ Grafana -> **Known bugs (dev)**. Red there = expected. Alerts with label `bug` f
 | Bug | Detected by |
 |---|---|
 | `web-error-handler` - 404 page throws | Synthetic check, stack traces in logs |
-| `api-connection-per-request` - DB login per request | DB logins in logs, CPU (`scenario:load`) |
+| `api-connection-per-request` - DB login per request | DB logins in logs, `pg.connect` span in every trace, CPU (`scenario:load`) |
 | `api-request-uuid` - field web expects is missing | API contract check |
-| `api-no-response` - DB error = API never answers | Logs, API check (`scenario:db-outage`) |
+| `api-no-response` - DB error = API never answers | Logs, API check, 5 s trace (`scenario:db-outage`) |
 | `deprecated-node-api` | Warning in logs |
 | web crashes on empty API response | Container restarts, unit test `test.failing` |
 | web without `API_HOST` - every page fails | Page check, 5xx at ingress |
