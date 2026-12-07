@@ -19,4 +19,4 @@ spec:
   type: service
   lifecycle: experimental
   owner: platform
-  system: local-k8s-platform
+  system: k8s-platform

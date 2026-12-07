@@ -11,7 +11,7 @@ mkdir -p .skaffold
   echo "apiVersion: skaffold/v4beta13"
   echo "kind: Config"
   echo "metadata:"
-  echo "  name: local-k8s-platform"
+  echo "  name: k8s-platform"
   echo "requires: # Database & checks first, then services"
   echo "  - path: ../deploy/skaffold.yaml"
   for module in apps/*/skaffold.yaml; do echo "  - path: ../${module}"; done

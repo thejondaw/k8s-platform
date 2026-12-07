@@ -1,7 +1,7 @@
-# local-k8s-platform
+# k8s-platform
 
-[![CI](https://github.com/thejondaw/local-k8s-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thejondaw/local-k8s-platform/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/thejondaw/local-k8s-platform)](https://github.com/thejondaw/local-k8s-platform/releases)
+[![CI](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/thejondaw/k8s-platform)](https://github.com/thejondaw/k8s-platform/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Incident training ground on Kubernetes.** Production-grade platform + apps buggy BY DESIGN.
@@ -53,8 +53,8 @@ Linux, 8 GB RAM & 15 GB disk min (16 / 30 recommended). Needs `git` & `curl` - m
 
 ```sh
 curl https://mise.run | sh
-git clone https://github.com/thejondaw/local-k8s-platform.git
-cd local-k8s-platform
+git clone https://github.com/thejondaw/k8s-platform.git
+cd k8s-platform
 ~/.local/bin/mise trust
 ~/.local/bin/mise run bootstrap   # Ansible: Docker, docker group, mise in shell. Asks sudo password
 ```
@@ -75,8 +75,8 @@ environment.systemPackages = with pkgs; [ git curl ];
 ```sh
 curl https://mise.run | sh
 echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc  # fish: echo '~/.local/bin/mise activate fish | source' >> ~/.config/fish/config.fish
-git clone https://github.com/thejondaw/local-k8s-platform.git
-cd local-k8s-platform && ~/.local/bin/mise trust
+git clone https://github.com/thejondaw/k8s-platform.git
+cd k8s-platform && ~/.local/bin/mise trust
 ```
 
 ### Run
@@ -84,7 +84,7 @@ cd local-k8s-platform && ~/.local/bin/mise trust
 **Log out & back in** first - docker group & mise apply only to NEW sessions.
 
 ```sh
-cd local-k8s-platform   # Installs everything else (~2 min first time)
+cd k8s-platform   # Installs everything else (~2 min first time)
 mise run doctor         # Check: all green?
 mise run up             # Cluster + platform
 mise run deploy         # Apps -> namespace dev

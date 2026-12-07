@@ -7,7 +7,7 @@ set -euo pipefail
 PROVIDER="${CLUSTER_PROVIDER:-k3d}"
 CONFIG="cluster/${PROVIDER}/cluster.yaml"
 [ -f "$CONFIG" ] || { echo "ERROR: CLUSTER_PROVIDER=${PROVIDER}: k3d or kind" >&2; exit 1; }
-NAME="local-k8s-platform"
+NAME="k8s-platform"
 REGISTRY="registry.localhost" # Container k3d-registry.localhost, for both providers
 REGISTRY_PORT="5001"
 
@@ -140,7 +140,7 @@ install_platform() {
     "$OTEL_OPERATOR_CHART_VERSION" cluster/platform/opentelemetry-operator.yaml
   # Operator webhook answers a few seconds AFTER its pod is Ready - retry
   for attempt in $(seq 1 30); do
-    kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/tracing.yaml >/dev/null 2>&1 && break
+    kubectl apply --server-side --field-manager=k8s-platform -f cluster/platform/tracing.yaml >/dev/null 2>&1 && break
     [ "$attempt" -lt 30 ] || die "OpenTelemetry Operator webhook not answering"
     sleep 2
   done
@@ -162,14 +162,14 @@ install_prod() {
     "$ARGOCD_CHART_VERSION" cluster/platform/argo-cd.yaml
   scripts/telegram.sh apply
   log "Prod follows ${revision}"
-  kubectl apply --server-side --field-manager=local-k8s-platform -f - >/dev/null <<EOF
+  kubectl apply --server-side --field-manager=k8s-platform -f - >/dev/null <<EOF
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: prod
   namespace: argocd
   labels:
-    app.kubernetes.io/part-of: local-k8s-platform
+    app.kubernetes.io/part-of: k8s-platform
   finalizers:
     - resources-finalizer.argocd.argoproj.io/foreground
 spec:
@@ -203,7 +203,7 @@ install_backstage() {
   local repository branch="${BACKSTAGE_BRANCH:-main}"
   repository="$(github_repository)"
   log "Installing Backstage (catalog: ${repository}@${branch})"
-  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/backstage-db.yaml >/dev/null
+  kubectl apply --server-side --field-manager=k8s-platform -f cluster/platform/backstage-db.yaml >/dev/null
   kubectl -n backstage create configmap backstage-env --dry-run=client -o yaml \
     --from-literal=CATALOG_REPO="$repository" --from-literal=CATALOG_BRANCH="$branch" | kubectl apply -f - >/dev/null
   if [ -n "${BACKSTAGE_GITHUB_TOKEN:-}" ]; then # Token via stdin - never in process list

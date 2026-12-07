@@ -23,7 +23,7 @@ spec:
         repoUrl:
           title: Repository
           type: string
-          default: github.com?owner=thejondaw&repo=local-k8s-platform
+          default: github.com?owner=thejondaw&repo=k8s-platform
           ui:readonly: true
   steps:
     - id: service

@@ -5,8 +5,8 @@ metadata:
   name: web
   description: Public frontend behind Traefik - page with time from the database. Known bugs ON PURPOSE
   annotations:
-    github.com/project-slug: thejondaw/local-k8s-platform
-    backstage.io/source-location: url:https://github.com/thejondaw/local-k8s-platform/tree/main/apps/web
+    github.com/project-slug: thejondaw/k8s-platform
+    backstage.io/source-location: url:https://github.com/thejondaw/k8s-platform/tree/main/apps/web
     backstage.io/kubernetes-label-selector: app.kubernetes.io/name=web # Kubernetes tab: dev & prod pods
   tags: [nodejs, known-bugs]
   links:
@@ -16,12 +16,12 @@ metadata:
       title: Argo CD
     - url: http://web.prod.localhost:8080
       title: Prod
-    - url: https://github.com/thejondaw/local-k8s-platform/blob/main/docs/runbooks/web-journey-budget-burn.md
+    - url: https://github.com/thejondaw/k8s-platform/blob/main/docs/runbooks/web-journey-budget-burn.md
       title: Runbook
 spec:
   type: service
   lifecycle: production
   owner: platform
-  system: local-k8s-platform
+  system: k8s-platform
   dependsOn:
     - component:api
