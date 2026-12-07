@@ -7,11 +7,14 @@ metadata:
   annotations:
     github.com/project-slug: ${{ values.repo }}
     backstage.io/source-location: url:https://github.com/${{ values.repo }}/tree/main/apps/${{ values.name }}
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/name=${{ values.name }} # Kubernetes tab: dev & prod pods
   links:
     - url: http://grafana.localhost:8080/d/slo-detail?var-service=prod-${{ values.name }}
       title: SLO
     - url: http://argocd.localhost:8080/applications/argocd/prod-${{ values.name }}
       title: Argo CD
+    - url: https://github.com/${{ values.repo }}/blob/main/docs/runbooks/service-availability-budget-burn.md
+      title: Runbook
 spec:
   type: service
   lifecycle: experimental

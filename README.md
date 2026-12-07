@@ -42,6 +42,7 @@ Other drills: `mise run scenario:load` (DB connection per request -> latency & C
 | Security | NetworkPolicies, non-root read-only containers, signed images + SBOM, SOPS-encrypted secrets, CVE scans |
 | CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d, publish |
 | Golden path | `mise run service:new NAME` -> service with CI, deploy, SLO, alerts, traces. Found by folder: [docs/golden-path.md](docs/golden-path.md) |
+| Developer portal | Backstage: service catalog, Kubernetes view, **New service** form -> PR. [docs/backstage.md](docs/backstage.md) |
 | Host setup | Ansible playbook, one command |
 
 ## Start
@@ -105,6 +106,7 @@ All: `mise tasks`
 | `service:new NAME` | New service from template: [golden path](docs/golden-path.md) |
 | `slo` | SLO specs -> Prometheus rules |
 | `prod` / `prod:remove` | Argo CD + namespace `prod` from `main` |
+| `backstage` | Developer portal (OPTIONAL, ~1 GB RAM) |
 | `telegram` / `telegram:test` | Set up Telegram alerts / test alert |
 | `lint` / `test` / `report` | Same as CI |
 | `release:preview` / `release` | Next version / PR `develop` -> `main` |
@@ -119,6 +121,7 @@ All: `mise tasks`
 | Prometheus | http://prometheus.localhost:8080 |
 | Alertmanager | http://alertmanager.localhost:8080 |
 | Argo CD | http://argocd.localhost:8080 |
+| Backstage | http://backstage.localhost:8080 - enter as guest |
 
 Listens on 127.0.0.1 ONLY - apps are vulnerable.
 Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8081
@@ -128,10 +131,14 @@ Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8
 ```
 ansible/              Host setup playbook (mise run bootstrap)
 apps/<name>/          Service = folder: code, Dockerfile, values, Skaffold module, SLO, catalog entry
-templates/service/    Golden path template (mise run service:new, Backstage)
+templates/
+  service/            Golden path template (mise run service:new, Backstage)
+  service-slo/        Its SLO rules (generated, mise run slo)
+  backstage/          Backstage Software Template "New service"
+catalog-info.yaml     Backstage catalog root: system, team, database
 cluster/
   k3d.yaml            Cluster: node, registry, ingress
-  platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD
+  platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD, Backstage
   telegram/           Alert route + ENCRYPTED bot token
 deploy/
   charts/app/         Chart for every service
@@ -144,7 +151,6 @@ docs/                 SLOs & error budget policy, golden path, runbook per alert
 scripts/              What mise tasks run
 .github/              CI, branch rules, release notes template
 .mise.toml            Tools (PINNED) & tasks
-templates/service-slo/ SLO rules of the template (generated, mise run slo)
 lefthook.yml          Git hooks
 ```
 
@@ -169,6 +175,7 @@ lefthook.yml          Git hooks
 | Alertmanager | Alerts -> Telegram (prod, critical) + runbook link | `cluster/telegram` |
 | Sloth | SLO spec -> recording rules & burn-rate alerts | `apps/*/slo.yaml`, [docs/slo.md](docs/slo.md) |
 | Argo CD | GitOps: `prod` = branch `main`. ApplicationSet: one app per `apps/*` | `deploy/argocd` |
+| Backstage | Developer portal: catalog, Kubernetes tab, Software Template | `catalog-info.yaml`, `cluster/platform/backstage.yaml` |
 | SOPS + age | Secrets ENCRYPTED in Git | `.sops.yaml`, key `~/.config/sops/age/keys.txt` |
 | lefthook | Lint before commit | `lefthook.yml` |
 | GitHub Actions | CI: lint, tests, images, E2E, release | `.github/workflows/ci.yml` |

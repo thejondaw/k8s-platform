@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cluster lifecycle: up | stop | down | status | ready | prod | prod-remove | urls
+# Cluster lifecycle: up | stop | down | status | ready | prod | prod-remove | backstage | urls
 # Prod from another branch: PROD_REVISION=<branch> PROD_IMAGE_TAG=develop mise run prod
 set -euo pipefail
 
@@ -16,6 +16,7 @@ TEMPO_CHART_VERSION="3.2.1"
 OTEL_OPERATOR_CHART_VERSION="0.130.0"
 CNPG_CHART_VERSION="0.29.2"
 ARGOCD_CHART_VERSION="10.20.4" # ONLY with prod
+BACKSTAGE_CHART_VERSION="2.12.0" # ONLY with mise run backstage
 
 log() { printf '\033[36m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -125,6 +126,31 @@ $([ -z "$image_tag" ] || printf '        - name: images.tag\n          value: "%
 EOF
 }
 
+# Developer portal. Catalog from GitHub: catalog-info.yaml on BACKSTAGE_BRANCH (default main)
+# BACKSTAGE_GITHUB_TOKEN (optional): "New service" opens PRs, catalog without rate limit
+install_backstage() {
+  local repository branch="${BACKSTAGE_BRANCH:-main}"
+  repository="$(github_repository)"
+  log "Installing Backstage (catalog: ${repository}@${branch})"
+  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/backstage-db.yaml >/dev/null
+  kubectl -n backstage create configmap backstage-env --dry-run=client -o yaml \
+    --from-literal=CATALOG_REPO="$repository" --from-literal=CATALOG_BRANCH="$branch" | kubectl apply -f - >/dev/null
+  if [ -n "${BACKSTAGE_GITHUB_TOKEN:-}" ]; then # Token via stdin - never in process list
+    printf '%s' "$BACKSTAGE_GITHUB_TOKEN" | kubectl -n backstage create secret generic backstage-github \
+      --from-file=token=/dev/stdin --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    log "  GitHub token: set"
+  elif ! kubectl -n backstage get secret backstage-github >/dev/null 2>&1; then
+    log "  GitHub token: none - catalog works, New service can't open PRs"
+  fi
+  log "  Waiting for its PostgreSQL"
+  kubectl -n backstage wait cluster.postgresql.cnpg.io/backstage-db --for=condition=Ready --timeout=300s >/dev/null
+  install_release backstage backstage backstage https://backstage.github.io/charts \
+    "$BACKSTAGE_CHART_VERSION" cluster/platform/backstage.yaml
+  # Env (branch, token) read at start only
+  kubectl -n backstage rollout restart deployment/backstage >/dev/null
+  kubectl -n backstage rollout status deployment/backstage --timeout=300s >/dev/null
+}
+
 print_urls() {
   local password
   password="$(kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d)"
@@ -135,6 +161,9 @@ print_urls() {
   if password="$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' 2>/dev/null)"; then
     printf 'Argo CD       http://argocd.localhost:8080        admin / %s\n' "$(base64 -d <<<"$password")"
     printf 'Prod          http://web.prod.localhost:8080\n'
+  fi
+  if kubectl -n backstage get deployment backstage >/dev/null 2>&1; then
+    printf 'Backstage     http://backstage.localhost:8080     Enter as guest\n'
   fi
 }
 
@@ -189,6 +218,11 @@ case "${1:-}" in
     log "Ready. First prod sync ~2 min"
     print_urls
     ;;
+  backstage)
+    install_backstage
+    log "Ready"
+    print_urls
+    ;;
   prod-remove)
     preflight
     exists || die "No cluster"
@@ -209,6 +243,6 @@ case "${1:-}" in
     kubectl get pods -n kube-system
     ;;
   *)
-    die "usage: $0 up|stop|down|status|ready|prod|prod-remove|urls"
+    die "usage: $0 up|stop|down|status|ready|prod|prod-remove|backstage|urls"
     ;;
 esac
