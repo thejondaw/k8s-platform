@@ -43,6 +43,10 @@ if k3d runtime-info >/dev/null 2>&1; then
     hint "NixOS: boot.kernel.sysctl.\"net.core.wmem_default\" = ${MIN_WMEM_DEFAULT};" \
       "Other: echo net.core.wmem_default=${MIN_WMEM_DEFAULT} | sudo tee /etc/sysctl.d/90-k3s.conf && sudo sysctl --system"
   fi
+  # kind mounts /lib/modules into its node
+  if [ "${CLUSTER_PROVIDER:-k3d}" = kind ] && [ ! -d /lib/modules ]; then
+    fail "CLUSTER_PROVIDER=kind needs /lib/modules - none here (NixOS). Use k3d (default)"
+  fi
 elif [ -S /var/run/docker.sock ] && [ ! -w /var/run/docker.sock ]; then
   fail "No access to /var/run/docker.sock"
   if grep -qw docker <<<"$(id -nG)"; then
@@ -95,6 +99,7 @@ fi
 echo "Ports"
 cluster_running=0
 grep -qE "$CLUSTER +1/1" <<<"$(k3d cluster list "$CLUSTER" 2>/dev/null)" && cluster_running=1
+[ "$(docker inspect -f '{{.State.Running}}' "${CLUSTER}-control-plane" 2>/dev/null)" = true ] && cluster_running=1 # kind
 registry_running=0 # Registry keeps running after stop - its port is ours
 grep -q running <<<"$(k3d registry list "$REGISTRY" 2>/dev/null)" && registry_running=1
 for entry in "8080:ingress:$cluster_running" "6550:Kubernetes API:$cluster_running" "5001:registry:$registry_running"; do

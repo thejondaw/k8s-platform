@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Cluster lifecycle: up | stop | down | status | ready | prod | prod-remove | backstage | urls
 # Prod from another branch: PROD_REVISION=<branch> PROD_IMAGE_TAG=develop mise run prod
+# Cluster: CLUSTER_PROVIDER=k3d (default) | kind. Config & overrides: cluster/<provider>/
 set -euo pipefail
 
-CONFIG="cluster/k3d.yaml"
-NAME="$(sed -n 's/^  name: //p' "$CONFIG" | head -1)"
-REGISTRY="registry.localhost"
+PROVIDER="${CLUSTER_PROVIDER:-k3d}"
+CONFIG="cluster/${PROVIDER}/cluster.yaml"
+[ -f "$CONFIG" ] || { echo "ERROR: CLUSTER_PROVIDER=${PROVIDER}: k3d or kind" >&2; exit 1; }
+NAME="local-k8s-platform"
+REGISTRY="registry.localhost" # Container k3d-registry.localhost, for both providers
 REGISTRY_PORT="5001"
 
 # Chart versions
@@ -26,7 +29,63 @@ preflight() {
   k3d runtime-info >/dev/null 2>&1 || die "Docker not reachable. Start Docker (mise run doctor)"
 }
 
-exists() { k3d cluster list "$NAME" >/dev/null 2>&1; }
+# --- Provider: create / start / stop / delete. Everything else is the same on any cluster ---
+
+exists() {
+  case "$PROVIDER" in
+    k3d) k3d cluster list "$NAME" >/dev/null 2>&1 ;;
+    kind) grep -qx "$NAME" <<<"$(kind get clusters 2>/dev/null)" ;;
+  esac
+}
+
+running() {
+  case "$PROVIDER" in
+    k3d) grep -qE "$NAME +1/1" <<<"$(k3d cluster list "$NAME" 2>/dev/null)" ;;
+    kind) [ "$(docker inspect -f '{{.State.Running}}' "${NAME}-control-plane" 2>/dev/null)" = true ] ;;
+  esac
+}
+
+cluster_create() {
+  case "$PROVIDER" in
+    k3d) k3d cluster create --config "$CONFIG" ;;
+    kind)
+      kind create cluster --config "$CONFIG" --wait 180s
+      # Registry: same image names as k3d (localhost:5001/...) -> registry container on kind network
+      docker network connect kind "k3d-${REGISTRY}" 2>/dev/null || true
+      for host in "localhost:${REGISTRY_PORT}" "127.0.0.1:${REGISTRY_PORT}"; do
+        docker exec "${NAME}-control-plane" sh -c "mkdir -p '/etc/containerd/certs.d/${host}' &&
+          printf '[host.\"http://k3d-${REGISTRY}:5000\"]\n' >'/etc/containerd/certs.d/${host}/hosts.toml'"
+      done
+      ;;
+  esac
+}
+
+cluster_start() {
+  case "$PROVIDER" in
+    k3d) k3d cluster start "$NAME" ;;
+    kind) docker start "${NAME}-control-plane" >/dev/null ;;
+  esac
+}
+
+cluster_stop() {
+  case "$PROVIDER" in
+    k3d) k3d cluster stop "$NAME" ;;
+    kind) docker stop "${NAME}-control-plane" >/dev/null ;;
+  esac
+}
+
+cluster_delete() {
+  case "$PROVIDER" in
+    k3d) k3d cluster delete --config "$CONFIG" ;;
+    kind) kind delete cluster --name "$NAME" ;;
+  esac
+}
+
+# Values: cluster/platform/<name>.yaml + cluster/<provider>/<name>.yaml if any
+values() {
+  echo "cluster/platform/$1.yaml"
+  [ ! -f "cluster/${PROVIDER}/$1.yaml" ] || echo "cluster/${PROVIDER}/$1.yaml"
+}
 
 ensure_registry() {
   k3d registry list "k3d-${REGISTRY}" >/dev/null 2>&1 && return
@@ -43,24 +102,28 @@ wait_ready() {
   fi
 }
 
-# install_release <release> <namespace> <chart> <repo> <version> <values>
+# install_release <release> <namespace> <chart> <repo> <version> <values>...
 # Skipped if chart & values unchanged - no-op upgrade still takes ~50 s
 install_release() {
-  local release="$1" namespace="$2" chart="$3" repo="$4" version="$5" values="$6" config
-  config="$( (echo "$chart $version"; cat "$values") | sha256sum | cut -c1-16)"
+  local release="$1" namespace="$2" chart="$3" repo="$4" version="$5" config file args=()
+  shift 5
+  for file in "$@"; do args+=(--values "$file"); done
+  config="$( (echo "$chart $version"; cat "$@") | sha256sum | cut -c1-16)"
   if [ -n "$(helm list --namespace "$namespace" --selector "name=${release},status=deployed,config=${config}" -q)" ]; then
     log "  ${release}: up to date"
     return
   fi
   helm upgrade --install "$release" "$chart" --repo "$repo" --version "$version" \
-    --namespace "$namespace" --create-namespace --values "$values" \
+    --namespace "$namespace" --create-namespace "${args[@]}" \
     --labels "config=${config}" --wait --timeout 10m >/dev/null
 }
 
 install_platform() {
+  local traefik_values
+  mapfile -t traefik_values < <(values traefik)
   log "Installing ingress"
   install_release traefik traefik traefik https://traefik.github.io/charts \
-    "$TRAEFIK_CHART_VERSION" cluster/platform/traefik.yaml
+    "$TRAEFIK_CHART_VERSION" "${traefik_values[@]}"
   # Monitoring FIRST - others need its CRDs
   log "Installing monitoring"
   install_release monitoring monitoring kube-prometheus-stack https://prometheus-community.github.io/helm-charts \
@@ -175,11 +238,11 @@ case "${1:-}" in
     preflight
     ensure_registry
     if exists; then
-      log "Starting cluster"
-      k3d cluster start "$NAME"
+      log "Starting cluster (${PROVIDER})"
+      cluster_start
     else
-      log "Creating cluster"
-      k3d cluster create --config "$CONFIG"
+      log "Creating cluster (${PROVIDER})"
+      cluster_create
     fi
     wait_ready
     install_platform
@@ -190,7 +253,7 @@ case "${1:-}" in
   stop)
     preflight
     exists || die "No cluster"
-    k3d cluster stop "$NAME"
+    cluster_stop
     ;;
   down)
     preflight
@@ -199,7 +262,7 @@ case "${1:-}" in
       k3d registry delete "k3d-${REGISTRY}"
     fi
     if exists; then
-      k3d cluster delete --config "$CONFIG"
+      cluster_delete
     else
       log "No cluster"
     fi
@@ -207,7 +270,7 @@ case "${1:-}" in
   ready)
     preflight
     exists || die "No cluster - mise run up"
-    grep -qE "$NAME +1/1" <<<"$(k3d cluster list "$NAME")" || die "Cluster stopped - mise run up"
+    running || die "Cluster stopped - mise run up"
     # readyReplicas, NOT Available: scaled to 0 is "Available" too
     for _ in $(seq 1 30); do
       ready="$(kubectl -n cnpg-system get deployment cnpg-cloudnative-pg -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)"
@@ -240,8 +303,7 @@ case "${1:-}" in
     ;;
   status)
     preflight
-    k3d cluster list
-    exists || exit 0
+    exists || { log "No ${PROVIDER} cluster"; exit 0; }
     kubectl get nodes -o wide
     kubectl get pods -n kube-system
     ;;

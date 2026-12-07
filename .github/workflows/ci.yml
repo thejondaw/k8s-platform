@@ -148,14 +148,21 @@ jobs:
           path: reports/images/${{ matrix.app }}/
           retention-days: 30
 
-  # Fresh k3d, same "mise run up" as laptop, images from above by digest
+  # Fresh cluster, same "mise run up" as laptop, images from above by digest.
+  # k3d (default) AND kind (upstream Kubernetes): platform isn't tied to one distribution
   e2e:
-    name: E2E in k3d
+    name: E2E in ${{ matrix.provider }}
     needs: images
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [k3d, kind]
+    env:
+      CLUSTER_PROVIDER: ${{ matrix.provider }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,7 +183,8 @@ jobs:
         run: mise x -- scripts/e2e.sh diagnose
       - name: Resource usage
         if: always()
-        run: mise x -- kubectl top pods --all-namespaces --sort-by=memory --sum
+        # metrics-server: built into k3s, not in kind
+        run: mise x -- kubectl top pods --all-namespaces --sort-by=memory --sum || echo "No metrics-server"
 
   # GHCR + keyless cosign signature + SBOM. ONLY verified images, NEVER from PRs.
   # Only job with write access - runs no repo code at build time, just pushes tarball
