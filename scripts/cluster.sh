@@ -15,6 +15,7 @@ FLUENT_BIT_CHART_VERSION="0.59.0"
 TEMPO_CHART_VERSION="3.2.1"
 OTEL_OPERATOR_CHART_VERSION="0.130.0"
 CNPG_CHART_VERSION="0.29.2"
+TRAEFIK_CHART_VERSION="43.1.0"
 ARGOCD_CHART_VERSION="10.20.4" # ONLY with prod
 BACKSTAGE_CHART_VERSION="2.12.0" # ONLY with mise run backstage
 
@@ -34,12 +35,12 @@ ensure_registry() {
 }
 
 wait_ready() {
-  log "Waiting for Traefik"
-  for _ in $(seq 1 60); do # k3s installs it shortly after start
-    kubectl -n kube-system get deployment traefik >/dev/null 2>&1 && break
-    sleep 2
-  done
-  kubectl -n kube-system rollout status deployment/traefik --timeout=180s
+  log "Waiting for node"
+  kubectl wait node --all --for=condition=Ready --timeout=180s >/dev/null
+  # Cluster from before own Traefik: built-in one holds port 80
+  if kubectl -n kube-system get deployment traefik >/dev/null 2>&1; then
+    die "Cluster has k3s built-in Traefik (older version). Recreate: mise run down && mise run up"
+  fi
 }
 
 # install_release <release> <namespace> <chart> <repo> <version> <values>
@@ -57,6 +58,9 @@ install_release() {
 }
 
 install_platform() {
+  log "Installing ingress"
+  install_release traefik traefik traefik https://traefik.github.io/charts \
+    "$TRAEFIK_CHART_VERSION" cluster/platform/traefik.yaml
   # Monitoring FIRST - others need its CRDs
   log "Installing monitoring"
   install_release monitoring monitoring kube-prometheus-stack https://prometheus-community.github.io/helm-charts \
@@ -72,7 +76,6 @@ install_platform() {
   install_release otel-operator monitoring opentelemetry-operator https://open-telemetry.github.io/opentelemetry-helm-charts \
     "$OTEL_OPERATOR_CHART_VERSION" cluster/platform/opentelemetry-operator.yaml
   kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/tracing.yaml >/dev/null
-  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/traefik.yaml >/dev/null
   log "Installing CloudNativePG"
   install_release cnpg cnpg-system cloudnative-pg https://cloudnative-pg.github.io/charts \
     "$CNPG_CHART_VERSION" cluster/platform/cloudnative-pg.yaml

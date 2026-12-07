@@ -162,7 +162,7 @@ lefthook.yml          Git hooks
 | Ansible | Host setup: Docker, docker group, mise in shell | `ansible/bootstrap.yml` |
 | Docker | Runs cluster, builds images | System service |
 | k3d | Kubernetes (k3s) in Docker + image registry | `cluster/k3d.yaml` |
-| Traefik | Ingress `*.localhost:8080` | Built into k3s |
+| Traefik | Ingress `*.localhost:8080`, starts every trace | `cluster/platform/traefik.yaml` |
 | Helm | Installs platform & apps | `scripts/cluster.sh`, Skaffold, Argo CD |
 | Skaffold | Build -> registry -> deploy to `dev` | `apps/*/skaffold.yaml`, `deploy/skaffold.yaml` (`scripts/skaffold.sh` joins them) |
 | CloudNativePG | PostgreSQL: replicas, failover, passwords | `deploy/charts/database` |
