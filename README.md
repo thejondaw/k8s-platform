@@ -14,7 +14,6 @@ Break things, get paged, follow the runbook, find the cause in metrics -> logs -
 | **Problem** | On-call engineers learn on real incidents. Shared staging is expensive, breaking it for practice blocks other teams. Incidents take hours: people don't know where to look |
 | **Solution** | Laptop copy of the production platform - same images, charts, GitOps, alerts & SLOs as `prod`, only values differ. Services have known bugs **ON PURPOSE**, code NOT fixed - platform DETECTS them |
 | **Drill** | Inject a failure, get the real alert, follow the runbook, prove the root cause with data |
-| **Measure** | Time to first action, time to root cause, MTTR per drill |
 
 ## Drill: database outage
 

@@ -120,9 +120,26 @@ publish() {
   gh release create "$version" --target "$sha" --title "$version" --notes-file "${tmp}/notes.md"
 }
 
+# Push to main with develop's tree: develop's images (tested, signed by digest) get main's tags. No rebuild
+promote() {
+  local sha source image app
+  sha="$(git rev-parse HEAD)"
+  source="$(git rev-parse HEAD^2)"
+  image="ghcr.io/${GITHUB_REPOSITORY,,}"
+  for app in apps/*/Dockerfile; do
+    app="$(basename "$(dirname "$app")")"
+    crane digest "${image}/${app}:sha-${source:0:7}" >/dev/null ||
+      { echo "No ${app}:sha-${source:0:7} - develop CI not finished? Re-run this job" >&2; exit 1; }
+    crane tag "${image}/${app}:sha-${source:0:7}" "sha-${sha:0:7}"
+    crane tag "${image}/${app}:sha-${source:0:7}" main
+    echo "  ${app}: sha-${source:0:7} -> sha-${sha:0:7}, main"
+  done
+}
+
 case "${1:-}" in
   preview) preview && show ;;
+  promote) promote ;;
   open) open_pr ;;
   publish) publish ;;
-  *) die "usage: $0 preview|open [X.Y.Z] | publish" ;;
+  *) die "usage: $0 preview|open [X.Y.Z] | publish | promote" ;;
 esac
