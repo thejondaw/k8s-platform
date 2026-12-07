@@ -138,7 +138,12 @@ install_platform() {
     "$TEMPO_CHART_VERSION" cluster/platform/tempo.yaml
   install_release otel-operator monitoring opentelemetry-operator https://open-telemetry.github.io/opentelemetry-helm-charts \
     "$OTEL_OPERATOR_CHART_VERSION" cluster/platform/opentelemetry-operator.yaml
-  kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/tracing.yaml >/dev/null
+  # Operator webhook answers a few seconds AFTER its pod is Ready - retry
+  for attempt in $(seq 1 30); do
+    kubectl apply --server-side --field-manager=local-k8s-platform -f cluster/platform/tracing.yaml >/dev/null 2>&1 && break
+    [ "$attempt" -lt 30 ] || die "OpenTelemetry Operator webhook not answering"
+    sleep 2
+  done
   log "Installing CloudNativePG"
   install_release cnpg cnpg-system cloudnative-pg https://cloudnative-pg.github.io/charts \
     "$CNPG_CHART_VERSION" cluster/platform/cloudnative-pg.yaml
