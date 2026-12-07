@@ -8,6 +8,7 @@ MAX_SWAP_USED_MB=256
 MIN_DISK_FREE_GB=15 # Volumes: metrics 10, traces 5, logs 2 GB + images
 REC_DISK_FREE_GB=30
 MAX_DISK_USED_PCT=85 # Kubernetes evicts pods at ~90%
+MIN_WMEM_DEFAULT=4194304 # Rootless Docker: NetworkPolicy rules must fit one netlink send
 CLUSTER="local-k8s-platform"
 REGISTRY="k3d-registry.localhost"
 
@@ -34,6 +35,14 @@ echo "Docker"
 if k3d runtime-info >/dev/null 2>&1; then
   ok "Reachable"
   docker buildx version >/dev/null 2>&1 || warn "No buildx - legacy builder, slower"
+  # Rootless: k3s can't raise its socket buffer -> iptables-restore "Message too large",
+  # NetworkPolicies SILENTLY stop applying to new pods once rules outgrow the default buffer
+  wmem="$(cat /proc/sys/net/core/wmem_default 2>/dev/null || echo 0)"
+  if grep -q rootless <<<"$(docker info --format '{{.SecurityOptions}}' 2>/dev/null)" && [ "$wmem" -lt "$MIN_WMEM_DEFAULT" ]; then
+    warn "Rootless Docker + net.core.wmem_default=${wmem} - NetworkPolicies break as pods grow"
+    hint "NixOS: boot.kernel.sysctl.\"net.core.wmem_default\" = ${MIN_WMEM_DEFAULT};" \
+      "Other: echo net.core.wmem_default=${MIN_WMEM_DEFAULT} | sudo tee /etc/sysctl.d/90-k3s.conf && sudo sysctl --system"
+  fi
 elif [ -S /var/run/docker.sock ] && [ ! -w /var/run/docker.sock ]; then
   fail "No access to /var/run/docker.sock"
   if grep -qw docker <<<"$(id -nG)"; then
