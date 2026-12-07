@@ -8,7 +8,7 @@ mise run backstage   # http://backstage.localhost:8080, enter as guest
 
 | Page | What |
 |---|---|
-| Catalog | System `local-k8s-platform`, team `platform`, database `db`, every service. Links: SLO dashboard, Argo CD, runbook |
+| Catalog | System `k8s-platform`, team `platform`, database `db`, every service. Links: SLO dashboard, Argo CD, runbook |
 | Service -> Kubernetes | dev & prod pods, restarts, errors (read-only ServiceAccount) |
 | Create -> New service | Golden path from the browser -> PR with `apps/<name>` |
 

@@ -6,7 +6,7 @@ metadata:
   name: {{ .Values.namespace }}-services
   namespace: {{ .Release.Namespace }}
   labels:
-    app.kubernetes.io/part-of: local-k8s-platform
+    app.kubernetes.io/part-of: k8s-platform
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
   goTemplate: true
@@ -21,7 +21,7 @@ spec:
     metadata:
       name: {{ .Values.namespace }}-{{ "{{ .path.basename }}" }}
       labels:
-        app.kubernetes.io/part-of: local-k8s-platform
+        app.kubernetes.io/part-of: k8s-platform
       finalizers: # Delete app = delete what it deployed
         - resources-finalizer.argocd.argoproj.io/foreground
     spec:

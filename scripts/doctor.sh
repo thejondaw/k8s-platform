@@ -9,7 +9,7 @@ MIN_DISK_FREE_GB=15 # Volumes: metrics 10, traces 5, logs 2 GB + images
 REC_DISK_FREE_GB=30
 MAX_DISK_USED_PCT=85 # Kubernetes evicts pods at ~90%
 MIN_WMEM_DEFAULT=4194304 # Rootless Docker: NetworkPolicy rules must fit one netlink send
-CLUSTER="local-k8s-platform"
+CLUSTER="k8s-platform"
 REGISTRY="k3d-registry.localhost"
 
 failed=0

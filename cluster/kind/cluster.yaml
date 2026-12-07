@@ -1,7 +1,7 @@
 # Same platform on kind (https://kind.sigs.k8s.io) - proves it isn't tied to k3s. CLUSTER_PROVIDER=kind mise run up
 apiVersion: kind.x-k8s.io/v1alpha4
 kind: Cluster
-name: local-k8s-platform
+name: k8s-platform
 nodes:
   - role: control-plane
     # SAME minor as kubectl. Tag for humans, digest for reproducibility

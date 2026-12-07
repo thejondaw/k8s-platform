@@ -32,7 +32,7 @@ backstage:
       drop: [ALL]
   appConfig:
     app:
-      title: local-k8s-platform
+      title: k8s-platform
       baseUrl: http://backstage.localhost:8080
       # REPLACES image list: its Home has a joke widget calling external API (-> NetworkError)
       extensions:
@@ -55,7 +55,7 @@ backstage:
                 - {component: HomePageToolkit, column: 0, row: 2, width: 6, height: 4}
                 - {component: HomePageStarredEntities, column: 6, row: 2, width: 6, height: 4}
     organization:
-      name: local-k8s-platform
+      name: k8s-platform
     backend:
       baseUrl: http://backstage.localhost:8080
       cors:
@@ -89,7 +89,7 @@ backstage:
       clusterLocatorMethods:
         - type: config
           clusters:
-            - name: local-k8s-platform
+            - name: k8s-platform
               url: https://kubernetes.default.svc
               authProvider: serviceAccount # Token of pod's ServiceAccount (backstage-read)
               caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

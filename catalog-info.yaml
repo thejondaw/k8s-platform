@@ -2,14 +2,14 @@
 apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
-  name: local-k8s-platform
+  name: k8s-platform
   description: Incident training ground - production-grade platform, services buggy BY DESIGN
   links:
     - url: http://grafana.localhost:8080
       title: Grafana
     - url: http://argocd.localhost:8080
       title: Argo CD
-    - url: https://github.com/thejondaw/local-k8s-platform/tree/main/docs/runbooks
+    - url: https://github.com/thejondaw/k8s-platform/tree/main/docs/runbooks
       title: Runbooks
 spec:
   owner: platform
@@ -33,12 +33,12 @@ metadata:
 spec:
   type: database
   owner: platform
-  system: local-k8s-platform
+  system: k8s-platform
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Location
 metadata:
-  name: local-k8s-platform
+  name: k8s-platform
   description: Every service (golden path - folder = service) & the New service template
 spec:
   targets:
