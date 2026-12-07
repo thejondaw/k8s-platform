@@ -198,8 +198,10 @@ test_env() {
   check "Check passes: API" retry 60 check_passes api-status
   check "Alert rules healthy" retry 120 rules_healthy
   check "Loki loaded all rule files" loki_rules_loaded
+  local slos
+  slos="$(cat apps/*/slo.yaml | command grep -c '^  - name:')" # Every SLO of every service
   check "SLOs computed (Sloth rules)" \
-    retry 60 prometheus_query "sloth_slo_info{namespace=\"${NS}\"}" 'length == 4'
+    retry 60 prometheus_query "sloth_slo_info{namespace=\"${NS}\"}" "length == ${slos}"
   check "No availability alert" \
     retry 60 no_alert_active 'WebPageBroken|APINotAnswering|WebServerErrors'
 
@@ -243,7 +245,8 @@ diagnose() {
   set +e
   kubectl -n "$NS" get all,networkpolicy,cluster.postgresql.cnpg.io -o wide
   kubectl -n "$NS" get events --sort-by=.lastTimestamp | tail -30
-  for app in api web; do
+  for dir in apps/*/; do
+    app="$(basename "$dir")"
     echo "--- logs: ${app}"
     kubectl -n "$NS" logs "deploy/${app}" --tail=50 --all-containers
   done

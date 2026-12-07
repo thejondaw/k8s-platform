@@ -1,4 +1,4 @@
-# SLOs of web - what a visitor gets. Source of truth: mise run slo -> rules/slo/web.yaml
+# SLOs of web - what a visitor gets. mise run slo -> deploy/charts/checks/rules/slo/web.yaml
 # Burn-rate alerts (Google SRE Workbook): page = budget gone in ~2 days, ticket = slow leak
 version: prometheus/v1
 service: NAMESPACE-web # NAMESPACE- = namespace at deploy (Sloth rejects "__"). dev & prod rules never mix

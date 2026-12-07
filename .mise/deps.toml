@@ -1,18 +1,7 @@
 # App deps. Separate file: edits in .mise.toml would re-run npm ci
-# npm ci runs ONLY when package-lock.json or mise.lock changed
+# npm ci per app ONLY when its package-lock.json or mise.lock changed (scripts/deps.sh)
 
-["setup:deps:api"]
-description = "Install API deps"
+["setup:deps:apps"]
+description = "Install deps of every app in apps/"
 depends = ["setup:tools"]
-dir = "{{config_root}}/apps/api"
-sources = ["package-lock.json", "{{config_root}}/mise.lock"]
-outputs = ["node_modules/.package-lock.json"]
-run = "npm ci --no-audit --no-fund --loglevel=error"
-
-["setup:deps:web"]
-description = "Install Web deps"
-depends = ["setup:tools"]
-dir = "{{config_root}}/apps/web"
-sources = ["package-lock.json", "{{config_root}}/mise.lock"]
-outputs = ["node_modules/.package-lock.json"]
-run = "npm ci --no-audit --no-fund --loglevel=error"
+run = "scripts/deps.sh"

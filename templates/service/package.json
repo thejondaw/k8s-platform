@@ -1,0 +1,10 @@
+{
+  "name": "__NAME__",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Created by mise run service:new",
+  "scripts": {
+    "start": "node ./src/server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

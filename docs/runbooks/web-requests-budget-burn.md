@@ -24,7 +24,7 @@ Users see error pages. Unlike the synthetic check this counts EVERY request - re
 ## Fix
 
 - Crash loop after deploy -> revert on `main`.
-- web can't reach api -> check `API_HOST` in `deploy/values/web.yaml` and NetworkPolicy of api.
+- web can't reach api -> check `API_HOST` in `apps/web/values.yaml` and NetworkPolicy of api.
 
 ## Known bug
 
