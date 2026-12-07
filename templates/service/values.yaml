@@ -1,4 +1,4 @@
-# __NAME__: deploy values. Chart & defaults: deploy/charts/app. Per env: deploy/values/<env>.yaml
+# ${{ values.name }}: deploy values. Chart & defaults: deploy/charts/app. Per env: deploy/values/<env>.yaml
 containerPort: 3000
 
 # Traces: OTel Operator injects Node.js auto-instrumentation (cluster/platform/tracing.yaml)

@@ -15,7 +15,7 @@ test('healthz answers ok', async () => {
 
 test('root answers with service name & time', async () => {
   const body = await (await fetch(`${base()}/`)).json();
-  assert.strictEqual(body.service, '__NAME__');
+  assert.strictEqual(body.service, '${{ values.name }}');
   assert.ok(!Number.isNaN(Date.parse(body.time)));
 });
 

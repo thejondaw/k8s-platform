@@ -1,7 +1,7 @@
-# local-k8s-platform
+# k8s-platform
 
-[![CI](https://github.com/thejondaw/local-k8s-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thejondaw/local-k8s-platform/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/thejondaw/local-k8s-platform)](https://github.com/thejondaw/local-k8s-platform/releases)
+[![CI](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/thejondaw/k8s-platform)](https://github.com/thejondaw/k8s-platform/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Incident training ground on Kubernetes.** Production-grade platform + apps buggy BY DESIGN.
@@ -40,8 +40,9 @@ Other drills: `mise run scenario:load` (DB connection per request -> latency & C
 | Observability | Metrics, logs, traces (OpenTelemetry, no app code changes) - linked in Grafana |
 | Database | PostgreSQL by CloudNativePG: replicas, failover, generated passwords |
 | Security | NetworkPolicies, non-root read-only containers, signed images + SBOM, SOPS-encrypted secrets, CVE scans |
-| CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d, publish |
+| CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d AND kind, publish |
 | Golden path | `mise run service:new NAME` -> service with CI, deploy, SLO, alerts, traces. Found by folder: [docs/golden-path.md](docs/golden-path.md) |
+| Developer portal | Backstage: service catalog, Kubernetes view, **New service** form -> PR. [docs/backstage.md](docs/backstage.md) |
 | Host setup | Ansible playbook, one command |
 
 ## Start
@@ -52,8 +53,8 @@ Linux, 8 GB RAM & 15 GB disk min (16 / 30 recommended). Needs `git` & `curl` - m
 
 ```sh
 curl https://mise.run | sh
-git clone https://github.com/thejondaw/local-k8s-platform.git
-cd local-k8s-platform
+git clone https://github.com/thejondaw/k8s-platform.git
+cd k8s-platform
 ~/.local/bin/mise trust
 ~/.local/bin/mise run bootstrap   # Ansible: Docker, docker group, mise in shell. Asks sudo password
 ```
@@ -74,8 +75,8 @@ environment.systemPackages = with pkgs; [ git curl ];
 ```sh
 curl https://mise.run | sh
 echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc  # fish: echo '~/.local/bin/mise activate fish | source' >> ~/.config/fish/config.fish
-git clone https://github.com/thejondaw/local-k8s-platform.git
-cd local-k8s-platform && ~/.local/bin/mise trust
+git clone https://github.com/thejondaw/k8s-platform.git
+cd k8s-platform && ~/.local/bin/mise trust
 ```
 
 ### Run
@@ -83,7 +84,7 @@ cd local-k8s-platform && ~/.local/bin/mise trust
 **Log out & back in** first - docker group & mise apply only to NEW sessions.
 
 ```sh
-cd local-k8s-platform   # Installs everything else (~2 min first time)
+cd k8s-platform   # Installs everything else (~2 min first time)
 mise run doctor         # Check: all green?
 mise run up             # Cluster + platform
 mise run deploy         # Apps -> namespace dev
@@ -97,7 +98,7 @@ All: `mise tasks`
 | `mise run ...` | What |
 |---|---|
 | `bootstrap` | Host setup: Docker, mise in shell (Ansible) |
-| `up` / `stop` / `down` | Cluster: create / pause / DELETE |
+| `up` / `stop` / `down` | Cluster: create / pause / DELETE. k3d by default, `CLUSTER_PROVIDER=kind` - kind |
 | `dev` | Dev loop (file sync) |
 | `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
 | `urls` | Addresses & passwords |
@@ -105,6 +106,7 @@ All: `mise tasks`
 | `service:new NAME` | New service from template: [golden path](docs/golden-path.md) |
 | `slo` | SLO specs -> Prometheus rules |
 | `prod` / `prod:remove` | Argo CD + namespace `prod` from `main` |
+| `backstage` | Developer portal (OPTIONAL, ~1 GB RAM) |
 | `telegram` / `telegram:test` | Set up Telegram alerts / test alert |
 | `lint` / `test` / `report` | Same as CI |
 | `release:preview` / `release` | Next version / PR `develop` -> `main` |
@@ -119,6 +121,7 @@ All: `mise tasks`
 | Prometheus | http://prometheus.localhost:8080 |
 | Alertmanager | http://alertmanager.localhost:8080 |
 | Argo CD | http://argocd.localhost:8080 |
+| Backstage | http://backstage.localhost:8080 - enter as guest |
 
 Listens on 127.0.0.1 ONLY - apps are vulnerable.
 Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8081
@@ -128,10 +131,14 @@ Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8
 ```
 ansible/              Host setup playbook (mise run bootstrap)
 apps/<name>/          Service = folder: code, Dockerfile, values, Skaffold module, SLO, catalog entry
-templates/service/    Golden path template (mise run service:new)
+templates/
+  service/            Golden path template (mise run service:new, Backstage)
+  service-slo/        Its SLO rules (generated, mise run slo)
+  backstage/          Backstage Software Template "New service"
+catalog-info.yaml     Backstage catalog root: system, team, database
 cluster/
-  k3d.yaml            Cluster: node, registry, ingress
-  platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD
+  k3d/, kind/         Cluster per provider (CLUSTER_PROVIDER): node, registry, ingress port
+  platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD, Backstage
   telegram/           Alert route + ENCRYPTED bot token
 deploy/
   charts/app/         Chart for every service
@@ -144,7 +151,6 @@ docs/                 SLOs & error budget policy, golden path, runbook per alert
 scripts/              What mise tasks run
 .github/              CI, branch rules, release notes template
 .mise.toml            Tools (PINNED) & tasks
-skaffold.yaml         Build & deploy to dev: modules of apps/*
 lefthook.yml          Git hooks
 ```
 
@@ -155,10 +161,11 @@ lefthook.yml          Git hooks
 | mise | Installs pinned tools, runs tasks | `.mise.toml`, `mise.lock` |
 | Ansible | Host setup: Docker, docker group, mise in shell | `ansible/bootstrap.yml` |
 | Docker | Runs cluster, builds images | System service |
-| k3d | Kubernetes (k3s) in Docker + image registry | `cluster/k3d.yaml` |
-| Traefik | Ingress `*.localhost:8080` | Built into k3s |
+| k3d | Kubernetes (k3s) in Docker + image registry. Default | `cluster/k3d/` |
+| kind | Same platform on upstream Kubernetes in Docker: `CLUSTER_PROVIDER=kind`. CI runs E2E on both | `cluster/kind/` |
+| Traefik | Ingress `*.localhost:8080`, starts every trace | `cluster/platform/traefik.yaml` |
 | Helm | Installs platform & apps | `scripts/cluster.sh`, Skaffold, Argo CD |
-| Skaffold | Build -> registry -> deploy to `dev` | `skaffold.yaml` |
+| Skaffold | Build -> registry -> deploy to `dev` | `apps/*/skaffold.yaml`, `deploy/skaffold.yaml` (`scripts/skaffold.sh` joins them) |
 | CloudNativePG | PostgreSQL: replicas, failover, passwords | `deploy/charts/database` |
 | Prometheus | Metrics & alert rules | `cluster/platform/kube-prometheus-stack.yaml`, `deploy/charts/checks/rules` |
 | Blackbox exporter | Synthetic checks - calls pages like a user | `deploy/charts/checks/values.yaml` |
@@ -169,6 +176,7 @@ lefthook.yml          Git hooks
 | Alertmanager | Alerts -> Telegram (prod, critical) + runbook link | `cluster/telegram` |
 | Sloth | SLO spec -> recording rules & burn-rate alerts | `apps/*/slo.yaml`, [docs/slo.md](docs/slo.md) |
 | Argo CD | GitOps: `prod` = branch `main`. ApplicationSet: one app per `apps/*` | `deploy/argocd` |
+| Backstage | Developer portal: catalog, Kubernetes tab, Software Template | `catalog-info.yaml`, `cluster/platform/backstage.yaml` |
 | SOPS + age | Secrets ENCRYPTED in Git | `.sops.yaml`, key `~/.config/sops/age/keys.txt` |
 | lefthook | Lint before commit | `lefthook.yml` |
 | GitHub Actions | CI: lint, tests, images, E2E, release | `.github/workflows/ci.yml` |

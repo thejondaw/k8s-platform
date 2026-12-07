@@ -1,32 +1,40 @@
 #!/usr/bin/env bash
-# Golden path: new service from templates/service (docs/golden-path.md)
-#   new NAME   apps/NAME: code, Dockerfile, deploy values, Skaffold module, SLO, catalog entry
-# Then: mise run deploy (dev). PR + merge -> prod (Argo CD ApplicationSet finds apps/*)
+# Golden path: new service = new folder (docs/golden-path.md). Same templates as Backstage "New service"
+#   new NAME   templates/service -> apps/NAME, templates/service-slo -> its SLO rules
+# Nothing else to edit: CI, Skaffold, Argo CD, tests find services by folder
 set -euo pipefail
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
+# render SRC DEST: Backstage placeholders -> values
+render() {
+  sed -e "s/\${{ values\.name | replace(\"-\", \"_\") }}/${var}/g" \
+    -e "s/\${{ values\.name }}/${name}/g" \
+    -e "s#\${{ values\.repo }}#${repo}#g" "$1" >"$2"
+}
+
 new() {
-  local name="${1:-}" dir repo
+  name="${1:-}"
   [[ "$name" =~ ^[a-z][a-z0-9-]{1,28}[a-z0-9]$ ]] || die "usage: mise run service:new NAME (lowercase, digits, -; 3-30 chars)"
-  dir="apps/${name}"
+  local dir="apps/${name}" file
   [ ! -e "$dir" ] || die "${dir} exists"
+  var="${name//-/_}"
   repo="$(git remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')"
 
-  cp -R templates/service "$dir"
-  # __NAME__ name, __VAR__ name for env vars, __REPO__ owner/repo
-  find "$dir" -type f -exec sed -i \
-    -e "s/__NAME__/${name}/g" -e "s/__VAR__/${name//-/_}/g" -e "s#__REPO__#${repo}#g" {} +
-  printf '  - path: %s/skaffold.yaml\n' "$dir" >>skaffold.yaml
-  scripts/slo.sh generate
+  (cd templates/service && find . -type f) | while read -r file; do
+    mkdir -p "$(dirname "${dir}/${file}")"
+    render "templates/service/${file}" "${dir}/${file}"
+  done
+  # shellcheck disable=SC2016 # Literal placeholder file name
+  render 'templates/service-slo/${{ values.name }}.yaml' "deploy/charts/checks/rules/slo/${name}.yaml"
 
   cat <<MSG
 Created ${dir}:
 $(cd "$dir" && find . -type f | sort | sed 's#^\./#  #')
++ deploy/charts/checks/rules/slo/${name}.yaml (SLO alerts)
 Next:
-  mise run deploy                  # Build & deploy to dev
-  curl -s http://${name}.dev.svc   # From a pod - internal service
-  git add ${dir} skaffold.yaml deploy/charts/checks/rules/slo && git commit -m "feat(${name}): Add service"
+  mise run deploy    # Build & deploy to dev
+  git add ${dir} deploy/charts/checks/rules/slo/${name}.yaml && git commit -m "feat(${name}): Add service"
   PR + merge -> prod (Argo CD finds apps/${name})
 MSG
 }

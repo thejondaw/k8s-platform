@@ -1,0 +1,7 @@
+# kind has no LoadBalancer: Traefik on NodePort 30080, mapped to 127.0.0.1:8080 (cluster.yaml). Over cluster/platform/traefik.yaml
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30080

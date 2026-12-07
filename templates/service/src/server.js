@@ -1,8 +1,8 @@
-// __NAME__ - created by: mise run service:new __NAME__
+// ${{ values.name }} - created by: mise run service:new ${{ values.name }}
 // No dependencies: Node.js http only. Traces come from the platform (OpenTelemetry), not from code
 const http = require('node:http');
 
-const SERVICE = '__NAME__';
+const SERVICE = '${{ values.name }}';
 
 function handler(req, res) {
   const send = (status, body) => {

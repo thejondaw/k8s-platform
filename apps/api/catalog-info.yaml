@@ -1,0 +1,25 @@
+# Backstage catalog entry
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: api
+  description: Internal API - time from PostgreSQL. Known bugs ON PURPOSE
+  annotations:
+    github.com/project-slug: thejondaw/k8s-platform
+    backstage.io/source-location: url:https://github.com/thejondaw/k8s-platform/tree/main/apps/api
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/name=api # Kubernetes tab: dev & prod pods
+  tags: [nodejs, known-bugs]
+  links:
+    - url: http://grafana.localhost:8080/d/slo-detail?var-service=prod-api
+      title: SLO
+    - url: http://argocd.localhost:8080/applications/argocd/prod-api
+      title: Argo CD
+    - url: https://github.com/thejondaw/k8s-platform/blob/main/docs/runbooks/api-availability-budget-burn.md
+      title: Runbook
+spec:
+  type: service
+  lifecycle: production
+  owner: platform
+  system: k8s-platform
+  dependsOn:
+    - resource:db

@@ -1,15 +1,31 @@
-# Traefik built into k3s: extra values via HelmChartConfig (https://docs.k3s.io/helm#customizing-packaged-components-with-helmchartconfig)
-# Ingress starts every trace - span covers the whole request as the visitor sees it
-apiVersion: helm.cattle.io/v1
-kind: HelmChartConfig
-metadata:
+# Ingress for every app & UI (https://doc.traefik.io/traefik). OWN release, not the one built into k3s:
+# same ingress on any cluster. Service type LoadBalancer (chart default) - k3d: servicelb, cloud: its LB
+ingressClass:
+  enabled: true
+  isDefaultClass: true
   name: traefik
-  namespace: kube-system
-spec:
-  valuesContent: |-
-    tracing:
-      otlp:
-        enabled: true
-        http:
-          enabled: true
-          endpoint: http://traces-collector.monitoring:4318/v1/traces
+
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: true # Ingress status shows address
+
+# Ingress starts every trace - span covers the whole request as the visitor sees it
+tracing:
+  otlp:
+    enabled: true
+    http:
+      enabled: true
+      endpoint: http://traces-collector.monitoring:4318/v1/traces
+
+# Prometheus metrics on port "metrics" (PodMonitor in kube-prometheus-stack.yaml): requests, codes, latency per app
+metrics:
+  prometheus:
+    addServicesLabels: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

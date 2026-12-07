@@ -1,5 +1,5 @@
 {
-  "name": "__NAME__",
+  "name": "${{ values.name }}",
   "version": "0.1.0",
   "private": true,
   "description": "Created by mise run service:new",

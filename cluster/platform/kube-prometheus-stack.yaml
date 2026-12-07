@@ -1,7 +1,8 @@
 # Metrics & alerts: Prometheus, Alertmanager, Grafana, kube-state-metrics, node-exporter
 # (https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack)
 
-# k3s = one process: separate control plane endpoints DON'T exist. Off, or "target down" forever
+# Control plane endpoints often unreachable: k3s = one process, kind binds them to 127.0.0.1, managed clouds hide them.
+# Off, or "target down" forever
 kubeApiServer:
   enabled: false
 kubelet:
@@ -48,7 +49,7 @@ prometheus:
   additionalPodMonitors:
     - name: traefik
       namespaceSelector:
-        matchNames: [kube-system]
+        matchNames: [traefik]
       selector:
         matchLabels:
           app.kubernetes.io/name: traefik

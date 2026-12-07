@@ -1,0 +1,21 @@
+# Same platform on kind (https://kind.sigs.k8s.io) - proves it isn't tied to k3s. CLUSTER_PROVIDER=kind mise run up
+apiVersion: kind.x-k8s.io/v1alpha4
+kind: Cluster
+name: k8s-platform
+nodes:
+  - role: control-plane
+    # SAME minor as kubectl. Tag for humans, digest for reproducibility
+    image: docker.io/kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      # Ingress: http://<app>.localhost:8080 -> Traefik NodePort (traefik.yaml here). 127.0.0.1 ONLY - apps are vulnerable
+      - containerPort: 30080
+        hostPort: 8080
+        listenAddress: 127.0.0.1
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 6550
+# Local registry: mirrors in /etc/containerd/certs.d (scripts/cluster.sh)
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.cri.v1.images".registry]
+      config_path = "/etc/containerd/certs.d"

@@ -1,0 +1,46 @@
+# Backstage catalog root. Services register themselves: apps/*/catalog-info.yaml
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: k8s-platform
+  description: Incident training ground - production-grade platform, services buggy BY DESIGN
+  links:
+    - url: http://grafana.localhost:8080
+      title: Grafana
+    - url: http://argocd.localhost:8080
+      title: Argo CD
+    - url: https://github.com/thejondaw/k8s-platform/tree/main/docs/runbooks
+      title: Runbooks
+spec:
+  owner: platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform
+  description: Owns the platform & the golden path
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: db
+  description: PostgreSQL of api - CloudNativePG cluster "db" (dev 1, prod 3 instances)
+  annotations:
+    backstage.io/kubernetes-label-selector: cnpg.io/cluster=db
+spec:
+  type: database
+  owner: platform
+  system: k8s-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: k8s-platform
+  description: Every service (golden path - folder = service) & the New service template
+spec:
+  targets:
+    - ./apps/*/catalog-info.yaml
+    - ./templates/backstage/new-service.yaml
