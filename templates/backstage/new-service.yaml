@@ -1,0 +1,58 @@
+# Backstage Software Template = mise run service:new, from the portal. Same files: templates/service, templates/service-slo
+# Result: PR to develop with apps/<name> & its SLO rules. Merge -> CI, dev, prod - nothing else to edit
+# Needs GitHub token in Backstage (README -> Backstage)
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-service
+  title: New service
+  description: Node.js service with CI, deploy (dev & prod), synthetic check, SLO 99% + burn-rate alerts, traces, logs, runbook
+  tags: [golden-path, nodejs]
+spec:
+  owner: platform
+  type: service
+  parameters:
+    - title: Service
+      required: [name]
+      properties:
+        name:
+          title: Name
+          type: string
+          description: lowercase, digits, "-". 3-30 chars. Also DNS name in cluster
+          pattern: '^[a-z][a-z0-9-]{1,28}[a-z0-9]$'
+        repoUrl:
+          title: Repository
+          type: string
+          default: github.com?owner=thejondaw&repo=local-k8s-platform
+          ui:readonly: true
+  steps:
+    - id: service
+      name: Service folder
+      action: fetch:template
+      input:
+        url: ../service
+        targetPath: ./apps/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          repo: ${{ parameters.repoUrl | parseRepoUrl | pick('owner') }}/${{ parameters.repoUrl | parseRepoUrl | pick('repo') }}
+    - id: slo
+      name: SLO rules
+      action: fetch:template
+      input:
+        url: ../service-slo
+        targetPath: ./deploy/charts/checks/rules/slo
+        values:
+          name: ${{ parameters.name }}
+    - id: pr
+      name: Pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        branchName: service/${{ parameters.name }}
+        targetBranchName: develop
+        title: 'feat(${{ parameters.name }}): Add service'
+        description: Created in Backstage from template "New service" (golden path, docs/golden-path.md).
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}

@@ -155,6 +155,11 @@ run = "scripts/scenario.sh load"
 
 # ---------- Prod (namespace prod, Argo CD) ----------
 
+[tasks.backstage]
+description = "Backstage: service catalog + New service template (catalog from main)"
+depends = ["cluster:ready"]
+run = "scripts/cluster.sh backstage"
+
 [tasks.prod]
 description = "Argo CD + prod from main + Telegram alerts"
 depends = ["cluster:ready"]
