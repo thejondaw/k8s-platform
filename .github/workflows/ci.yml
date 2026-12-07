@@ -15,7 +15,9 @@ concurrency: # New push to PR cancels old run
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Docs-only PR (*.md, docs/, LICENSE) = lint only, ~2 min. Pushes ALWAYS run everything
+  # Docs-only PR (*.md, docs/, LICENSE) = lint only, ~2 min
+  # Push to main = merge of release PR, SAME tree as develop (fully tested there): promote = no rebuild,
+  #   release job re-tags develop's images. Different tree (shouldn't happen) = full run
   # apps = services for matrix jobs: every apps/<name>/Dockerfile (golden path - no list to edit)
   changes:
     name: Changed files & services
@@ -26,10 +28,12 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.files.outputs.code }}
+      promote: ${{ steps.files.outputs.promote }}
       apps: ${{ steps.apps.outputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # Merge commit & its parents
           persist-credentials: false
       - id: apps
         run: |
@@ -42,16 +46,26 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
         run: |
           code=true
+          promote=false
           if [ "$EVENT" = pull_request ] && files="$(gh pr diff "$PR" --repo "$REPO" --name-only)" && [ -n "$files" ]; then
             grep -qvE '(\.md$|^docs/|^LICENSE$)' <<<"$files" || code=false
           fi
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && git rev-parse -q --verify HEAD^2 >/dev/null &&
+            git diff --quiet HEAD^2 HEAD; then
+            code=false
+            promote=true
+          fi
           echo "code=$code" >>"$GITHUB_OUTPUT"
-          echo "Code changed: $code"
+          echo "promote=$promote" >>"$GITHUB_OUTPUT"
+          echo "Code changed: $code, promote develop images: $promote"
 
   lint:
     name: Lint platform code
+    needs: changes
+    if: needs.changes.outputs.promote != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -226,8 +240,11 @@ jobs:
   # Merge into main = release (scripts/release.sh). After publish - version goes onto signed images
   release:
     name: Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: publish
+    # After publish, or instead of it when promoting develop's images
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.publish.result == 'success' || (needs.changes.outputs.promote == 'true' && needs.publish.result == 'skipped'))
+    needs: [changes, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -244,6 +261,9 @@ jobs:
         env:
           ACTOR: ${{ github.actor }}
           TOKEN: ${{ github.token }}
+      - name: Promote develop images (same tree)
+        if: needs.changes.outputs.promote == 'true'
+        run: mise x -- scripts/release.sh promote
       - name: Tag & publish release
         run: |
           git config user.name "github-actions[bot]"
