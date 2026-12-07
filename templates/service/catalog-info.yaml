@@ -1,0 +1,19 @@
+# Backstage catalog entry
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: __NAME__
+  description: Created by mise run service:new
+  annotations:
+    github.com/project-slug: __REPO__
+    backstage.io/source-location: url:https://github.com/__REPO__/tree/main/apps/__NAME__
+  links:
+    - url: http://grafana.localhost:8080/d/slo-detail?var-service=prod-__NAME__
+      title: SLO
+    - url: http://argocd.localhost:8080/applications/argocd/prod-__NAME__
+      title: Argo CD
+spec:
+  type: service
+  lifecycle: experimental
+  owner: platform
+  system: local-k8s-platform

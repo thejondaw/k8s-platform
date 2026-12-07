@@ -41,6 +41,7 @@ Other drills: `mise run scenario:load` (DB connection per request -> latency & C
 | Database | PostgreSQL by CloudNativePG: replicas, failover, generated passwords |
 | Security | NetworkPolicies, non-root read-only containers, signed images + SBOM, SOPS-encrypted secrets, CVE scans |
 | CI | Same `mise` tasks as laptop: lint, tests, image build & scan, e2e in k3d, publish |
+| Golden path | `mise run service:new NAME` -> service with CI, deploy, SLO, alerts, traces. Found by folder: [docs/golden-path.md](docs/golden-path.md) |
 | Host setup | Ansible playbook, one command |
 
 ## Start
@@ -101,6 +102,7 @@ All: `mise tasks`
 | `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
 | `urls` | Addresses & passwords |
 | `scenario:db-outage` / `scenario:load` | Reproduce bugs, watch Grafana |
+| `service:new NAME` | New service from template: [golden path](docs/golden-path.md) |
 | `slo` | SLO specs -> Prometheus rules |
 | `prod` / `prod:remove` | Argo CD + namespace `prod` from `main` |
 | `telegram` / `telegram:test` | Set up Telegram alerts / test alert |
@@ -125,22 +127,24 @@ Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8
 
 ```
 ansible/              Host setup playbook (mise run bootstrap)
-apps/                 api & web (Node.js) + Dockerfiles
+apps/<name>/          Service = folder: code, Dockerfile, values, Skaffold module, SLO, catalog entry
+templates/service/    Golden path template (mise run service:new)
 cluster/
   k3d.yaml            Cluster: node, registry, ingress
   platform/           Platform Helm values: monitoring, logs, tracing, PostgreSQL operator, Argo CD
   telegram/           Alert route + ENCRYPTED bot token
 deploy/
-  charts/app/         Chart for api & web
+  charts/app/         Chart for every service
   charts/database/    PostgreSQL cluster
-  charts/checks/      Synthetic checks, alert rules, SLOs (slo/), Known bugs dashboard
-  values/             Per app & per env (local.yaml, prod.yaml)
-  argocd/             Prod: app-of-apps
-docs/                 SLOs & error budget policy, runbook per alert
+  charts/checks/      Synthetic checks, alert rules, generated SLO rules, Known bugs dashboard
+  values/             Per env (local.yaml, prod.yaml) & database
+  argocd/             Prod: app-of-apps + ApplicationSet over apps/*
+  skaffold.yaml       Database & checks for dev
+docs/                 SLOs & error budget policy, golden path, runbook per alert
 scripts/              What mise tasks run
 .github/              CI, branch rules, release notes template
 .mise.toml            Tools (PINNED) & tasks
-skaffold.yaml         Build & deploy to dev
+skaffold.yaml         Build & deploy to dev: modules of apps/*
 lefthook.yml          Git hooks
 ```
 
@@ -163,8 +167,8 @@ lefthook.yml          Git hooks
 | OpenTelemetry Operator | Injects tracing into Node.js pods - app code UNCHANGED. Runs Collector | `cluster/platform/tracing.yaml` |
 | Tempo | Traces: store, service graph & RED metrics -> Prometheus | `cluster/platform/tempo.yaml` |
 | Alertmanager | Alerts -> Telegram (prod, critical) + runbook link | `cluster/telegram` |
-| Sloth | SLO spec -> recording rules & burn-rate alerts | `deploy/charts/checks/slo`, [docs/slo.md](docs/slo.md) |
-| Argo CD | GitOps: `prod` = branch `main` | `deploy/argocd` |
+| Sloth | SLO spec -> recording rules & burn-rate alerts | `apps/*/slo.yaml`, [docs/slo.md](docs/slo.md) |
+| Argo CD | GitOps: `prod` = branch `main`. ApplicationSet: one app per `apps/*` | `deploy/argocd` |
 | SOPS + age | Secrets ENCRYPTED in Git | `.sops.yaml`, key `~/.config/sops/age/keys.txt` |
 | lefthook | Lint before commit | `lefthook.yml` |
 | GitHub Actions | CI: lint, tests, images, E2E, release | `.github/workflows/ci.yml` |

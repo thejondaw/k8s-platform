@@ -10,6 +10,7 @@ Each: **Meaning** -> **Impact** -> **Diagnose** -> **Fix** -> **Known bug** (if 
 | WebRequestsBudgetBurn | page / ticket | [web-requests-budget-burn](web-requests-budget-burn.md) |
 | WebLatencyBudgetBurn | page / ticket | [web-latency-budget-burn](web-latency-budget-burn.md) |
 | APIAvailabilityBudgetBurn | page / ticket | [api-availability-budget-burn](api-availability-budget-burn.md) |
+| ServiceAvailabilityBudgetBurn | page / ticket | [service-availability-budget-burn](service-availability-budget-burn.md) - any golden path service |
 | WebPageBroken | critical | [web-page-broken](web-page-broken.md) |
 | APINotAnswering | critical | [api-not-answering](api-not-answering.md) |
 | WebServerErrors | critical | [web-server-errors](web-server-errors.md) |

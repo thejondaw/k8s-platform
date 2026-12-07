@@ -1,4 +1,4 @@
-# SLOs of api - what web (its only client) gets. Source of truth: mise run slo -> rules/slo/api.yaml
+# SLOs of api - what web (its only client) gets. mise run slo -> deploy/charts/checks/rules/slo/api.yaml
 version: prometheus/v1
 service: NAMESPACE-api # NAMESPACE- = namespace at deploy (Sloth rejects "__"). dev & prod rules never mix
 labels:

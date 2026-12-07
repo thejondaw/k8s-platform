@@ -21,7 +21,7 @@ kubectl -n <ns> describe pod <pod>              # OOMKilled? Liveness failed?
 
 ## Fix
 
-OOMKilled -> raise memory limit in `deploy/values/<app>.yaml`. App crash -> fix code or revert the deploy.
+OOMKilled -> raise memory limit in `apps/<app>/values.yaml`. App crash -> fix code or revert the deploy.
 
 ## Known bug
 

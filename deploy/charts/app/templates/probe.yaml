@@ -1,0 +1,22 @@
+{{- if .Values.syntheticCheck.enabled }}
+# Synthetic check: blackbox exporter (checks chart) calls the service like a client -> probe_success -> SLO
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: {{ .Release.Name }}-health
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  interval: {{ .Values.syntheticCheck.interval }}
+  module: {{ .Values.syntheticCheck.module }}
+  prober:
+    url: {{ .Values.syntheticCheck.prober }}.{{ .Release.Namespace }}.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://{{ .Release.Name }}.{{ .Release.Namespace }}.svc{{ .Values.syntheticCheck.path }}
+      labels:
+        namespace: {{ .Release.Namespace }}
+        check: {{ .Release.Name }}-health
+{{- end }}

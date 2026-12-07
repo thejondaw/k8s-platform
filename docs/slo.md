@@ -1,6 +1,6 @@
 # SLOs
 
-What users get, in numbers. Spec: [`deploy/charts/checks/slo/`](../deploy/charts/checks/slo) -> `mise run slo` -> Prometheus rules (Sloth).
+What users get, in numbers. Spec per service: `apps/<name>/slo.yaml` -> `mise run slo` -> Prometheus rules (Sloth).
 Same SLOs in `dev` & `prod`. Period: 30 days.
 
 | SLO | Objective | SLI | Budget / 30 d |
@@ -9,6 +9,7 @@ Same SLOs in `dev` & `prod`. Period: 30 days.
 | `web-requests` | 99.5% | Ingress requests without 5xx (Traefik) | 0.5% of requests |
 | `web-latency` | 99% | Ingress requests < 300 ms (Traefik) | 1% of requests |
 | `api-availability` | 99% | Synthetic check: `/api/status` answers within 5 s | ~7 h 12 min |
+| `<service>-availability` | 99% | Golden path services: `/healthz` answers within 5 s | ~7 h 12 min |
 
 Grafana: **High level Sloth SLOs** (all) & **SLO / Detail** (one, with burn rate & budget left).
 
@@ -37,6 +38,6 @@ Page alert = postmortem, blameless: what happened, timeline, why detection took 
 
 ## Change an SLO
 
-1. Edit `deploy/charts/checks/slo/<service>.yaml`
+1. Edit `apps/<service>/slo.yaml`
 2. `mise run slo` - regenerates `deploy/charts/checks/rules/slo/`
 3. Commit both. CI fails if rules are stale (`mise run lint:rules`)

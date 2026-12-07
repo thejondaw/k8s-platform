@@ -221,8 +221,12 @@ run = [
 ]
 
 [tasks.slo]
-description = "SLO specs (deploy/charts/checks/slo) -> Prometheus rules (Sloth)"
-run = "sloth generate --no-log -i deploy/charts/checks/slo -o deploy/charts/checks/rules/slo"
+description = "SLO specs (apps/*/slo.yaml) -> Prometheus rules (Sloth)"
+run = "scripts/slo.sh generate"
+
+[tasks."service:new"]
+description = "New service from template: mise run service:new NAME"
+run = "scripts/service.sh new"
 
 [tasks."lint:rules"]
 description = "Alert & SLO rules (promtool, lokitool, Sloth up to date)"
@@ -242,7 +246,7 @@ run = [
 [tasks.test]
 description = "Unit tests (known bugs = test.failing)"
 depends = ["setup:deps:*"]
-run = ["npm --prefix apps/api test", "npm --prefix apps/web test"]
+run = "for dir in apps/*/; do npm --prefix \"$dir\" test || exit 1; done"
 
 [tasks.report]
 description = "App findings: ESLint, CVEs - report only"

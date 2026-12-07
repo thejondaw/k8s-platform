@@ -1,0 +1,21 @@
+# Shared per-namespace pieces: database & checks. Included by root skaffold.yaml (requires)
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: platform
+
+deploy:
+  helm:
+    releases:
+      - name: db
+        chartPath: charts/database
+        namespace: dev
+        createNamespace: true
+        valuesFiles:
+          - values/database.yaml
+          - values/local.yaml
+        wait: true
+
+      - name: checks # Synthetic checks, alerts, SLOs
+        chartPath: charts/checks
+        namespace: dev

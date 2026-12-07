@@ -36,6 +36,14 @@ livenessProbe:
   initialDelaySeconds: 10
   periodSeconds: 20
 
+# Blackbox exporter of checks chart calls <path> -> probe_success{check="<release>-health"}
+syntheticCheck:
+  enabled: false
+  path: /healthz
+  module: http_2xx
+  interval: 30s
+  prober: checks-blackbox-exporter
+
 ingress:
   enabled: false
   className: traefik

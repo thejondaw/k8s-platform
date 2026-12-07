@@ -16,15 +16,26 @@ concurrency: # New push to PR cancels old run
 
 jobs:
   # Docs-only PR (*.md, docs/, LICENSE) = lint only, ~2 min. Pushes ALWAYS run everything
+  # apps = services for matrix jobs: every apps/<name>/Dockerfile (golden path - no list to edit)
   changes:
-    name: Changed files
+    name: Changed files & services
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       code: ${{ steps.files.outputs.code }}
+      apps: ${{ steps.apps.outputs.apps }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: apps
+        run: |
+          apps="$(find apps -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -n1 basename | sort | jq -R . | jq -sc .)"
+          echo "apps=$apps" >>"$GITHUB_OUTPUT"
+          echo "Services: $apps"
       - id: files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,7 +127,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, web]
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
     env:
       APP: ${{ matrix.app }}
     steps:
@@ -128,7 +139,7 @@ jobs:
       - run: cat "reports/images/${APP}/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: image-${{ matrix.app }}
+          name: build-${{ matrix.app }}
           path: dist/${{ matrix.app }}/
           retention-days: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -152,12 +163,10 @@ jobs:
       - uses: ./.github/actions/mise
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: image-api
-          path: dist/api/
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image-web
-          path: dist/web/
+          pattern: build-*
+          path: dist/
+      - name: dist/build-<app> -> dist/<app>
+        run: for dir in dist/build-*; do mv "$dir" "dist/${dir#dist/build-}"; done
 
       - run: mise run up
       - run: mise run e2e:deploy
@@ -174,7 +183,7 @@ jobs:
   publish:
     name: Publish image (${{ matrix.app }})
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    needs: [lint, test, images, e2e]
+    needs: [changes, lint, test, images, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -184,7 +193,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, web]
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
     env:
       APP: ${{ matrix.app }}
     steps:
@@ -194,7 +203,7 @@ jobs:
       - uses: ./.github/actions/mise
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: image-${{ matrix.app }}
+          name: build-${{ matrix.app }}
           path: dist/${{ matrix.app }}/
       - name: Log in to GHCR
         run: mise x -- crane auth login ghcr.io --username "$ACTOR" --password-stdin <<<"$TOKEN"
@@ -240,14 +249,18 @@ jobs:
 
   # Separate job: write to Security tab, runs NO repo code (report job runs npm install scripts)
   security-tab:
-    name: Publish to Security tab
+    name: Security tab (${{ matrix.app }})
     if: github.event_name == 'push'
-    needs: [report, images]
+    needs: [changes, report, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -258,24 +271,16 @@ jobs:
           path: reports/
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: image-report-*
-          path: reports/images/
+          name: image-report-${{ matrix.app }}
+          path: reports/images/${{ matrix.app }}/
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: reports/api/trivy.sarif
-          category: dependencies-api
+          sarif_file: reports/${{ matrix.app }}/trivy.sarif
+          category: dependencies-${{ matrix.app }}
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: reports/web/trivy.sarif
-          category: dependencies-web
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: reports/images/image-report-api/trivy.sarif
-          category: image-api
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: reports/images/image-report-web/trivy.sarif
-          category: image-web
+          sarif_file: reports/images/${{ matrix.app }}/trivy.sarif
+          category: image-${{ matrix.app }}
 
   # ONE required check for branch protection. Skipped = ok
   ci-ok:
