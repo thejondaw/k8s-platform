@@ -34,6 +34,26 @@ backstage:
     app:
       title: local-k8s-platform
       baseUrl: http://backstage.localhost:8080
+      # REPLACES image list: its Home has a joke widget calling external API (-> NetworkError)
+      extensions:
+        - page:catalog:
+            config:
+              path: /
+        - home-page-widget:home/toolkit:
+            config:
+              tools:
+                - {url: "http://grafana.localhost:8080", label: Grafana, icon: dashboard}
+                - {url: "http://argocd.localhost:8080", label: Argo CD, icon: kind:component}
+                - {url: "http://prometheus.localhost:8080", label: Prometheus, icon: dashboard}
+                - {url: "http://alertmanager.localhost:8080", label: Alertmanager, icon: dashboard}
+                - {url: "https://github.com/${CATALOG_REPO}/tree/main/docs/runbooks", label: Runbooks, icon: docs}
+                - {url: "https://github.com/${CATALOG_REPO}/blob/main/docs/golden-path.md", label: Golden path, icon: docs}
+        - page:home:
+            config:
+              defaultConfig:
+                - {component: HomePageSearchBar, column: 0, row: 0, width: 12, height: 2, deletable: false}
+                - {component: HomePageToolkit, column: 0, row: 2, width: 6, height: 4}
+                - {component: HomePageStarredEntities, column: 6, row: 2, width: 6, height: 4}
     organization:
       name: local-k8s-platform
     backend:
