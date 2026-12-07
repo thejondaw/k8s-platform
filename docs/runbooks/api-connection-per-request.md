@@ -15,6 +15,8 @@ CPU & latency per request (TCP + SCRAM). Under load: "too many clients" -> error
 
 Grafana -> **Known bugs (<ns>)**: logins per minute vs requests per minute. `mise run scenario:load` shows the growth.
 
+Trace shows it per request: Grafana -> **Drilldown -> Traces**, service `api` -> any trace: `pg.connect` (~40 ms) is far longer than the query itself (~1 ms).
+
 ## Fix
 
 One `pg.Pool` per process (NOT done here - bug kept on purpose). Mitigate: PgBouncer (CloudNativePG `Pooler`).

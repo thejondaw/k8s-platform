@@ -14,11 +14,12 @@ Every page of web fails.
 ## Diagnose
 
 1. `probe_duration_seconds{namespace="<ns>", check="api-status"}` ~5 s = API hangs (known bug).
-2. ```sh
+2. Hanging request in traces: Grafana -> **Drilldown -> Traces**, TraceQL `{resource.service.name="api" && duration > 4s}` - span lasts until the caller gives up (~5 s): the API never answered.
+3. ```sh
    kubectl -n <ns> get cluster.postgresql.cnpg.io db   # STATUS: "Cluster in healthy state"?
-kubectl -n <ns> get pods -l cnpg.io/cluster=db
+   kubectl -n <ns> get pods -l cnpg.io/cluster=db
    ```
-3. Logs `{namespace="<ns>", app="api"} |~ "Error (acquiring client|executing query)"`.
+4. Logs `{namespace="<ns>", app="api"} |~ "Error (acquiring client|executing query)"`.
 
 ## Fix
 

@@ -12,6 +12,8 @@ containerPort: 3000
 service:
   port: 80
 
+podAnnotations: {}
+
 env: {}
 secretEnv: {} # NAME: {secret: <name>, key: <key>}
 

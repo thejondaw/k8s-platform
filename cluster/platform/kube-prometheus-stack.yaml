@@ -61,6 +61,8 @@ prometheus:
   prometheusSpec:
     scrapeInterval: 15s # Bugs visible in a minute
     evaluationInterval: 15s
+    enableRemoteWriteReceiver: true # Tempo writes service graph & span metrics
+    enableFeatures: [exemplar-storage] # Metric point -> its trace
     retention: 30d # = SLO period: full error budget history
     retentionSize: 8GB
     # Pick up monitors & rules from ALL namespaces
@@ -148,6 +150,9 @@ grafana:
           jsonData:
             httpMethod: POST
             timeInterval: 15s
+            exemplarTraceIdDestinations: # Exemplar dot -> trace in Tempo
+              - name: trace_id
+                datasourceUid: tempo
         - name: Alertmanager
           type: alertmanager
           uid: alertmanager
@@ -161,6 +166,27 @@ grafana:
           uid: loki
           url: http://loki.monitoring:3100/
           access: proxy
+        - name: Tempo
+          type: tempo
+          uid: tempo
+          url: http://tempo.monitoring:3200/
+          access: proxy
+          jsonData:
+            serviceMap: # Service graph from Tempo metrics-generator
+              datasourceUid: prometheus
+            nodeGraph:
+              enabled: true
+            tracesToLogsV2: # Span -> logs of that pod around that time
+              datasourceUid: loki
+              spanStartTimeShift: -1m
+              spanEndTimeShift: 1m
+              tags:
+                - {key: k8s.namespace.name, value: namespace}
+                - {key: service.name, value: app}
+            tracesToMetrics:
+              datasourceUid: prometheus
+            lokiSearch:
+              datasourceUid: loki
   serviceMonitor:
     enabled: false
   sidecar:
