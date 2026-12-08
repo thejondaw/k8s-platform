@@ -1,4 +1,4 @@
-# k8s-platform
+# K8S Platform
 
 [![CI](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thejondaw/k8s-platform/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/thejondaw/k8s-platform)](https://github.com/thejondaw/k8s-platform/releases)
@@ -18,11 +18,11 @@ Same images, charts & alerts in `dev` and `prod` - only values differ.
 
 ## The app
 
-| Service | Role | Stack |
-|---|---|---|
-| **web** | **Frontend** - public site, server-rendered pages, calls api | Node.js, Express, Jade |
-| **api** | **Backend** - internal REST API, reads time from the database | Node.js, Express, pg |
-| **db** | Database | PostgreSQL (CloudNativePG) |
+| Service | Role                                                          | Stack                      |
+| ------- | ------------------------------------------------------------- | -------------------------- |
+| **web** | **Frontend** - public site, server-rendered pages, calls api  | Node.js, Express, Jade     |
+| **api** | **Backend** - internal REST API, reads time from the database | Node.js, Express, pg       |
+| **db**  | Database                                                      | PostgreSQL (CloudNativePG) |
 
 ```
 browser ──> web (frontend) ──> api (backend) ──> PostgreSQL
@@ -32,14 +32,14 @@ browser ──> web (frontend) ──> api (backend) ──> PostgreSQL
 
 In the order a change & a request flow through it:
 
-| Stage | Tools |
-|---|---|
-| 1. Environment | Ansible, mise, Docker |
-| 2. Infrastructure | Kubernetes (k3d / kind), Helm, Skaffold, SOPS + age |
-| 3. Delivery (code -> prod) | Git & GitHub, lefthook, GitHub Actions, Trivy, GHCR, cosign, cocogitto, Argo CD, CloudNativePG |
-| 4. Request (user -> data) | Traefik, NetworkPolicy, OpenTelemetry |
+| Stage                              | Tools                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1. Environment                     | Ansible, mise, Docker                                                                           |
+| 2. Infrastructure                  | Kubernetes (k3d / kind), Helm, Skaffold, SOPS + age                                             |
+| 3. Delivery (code -> prod)         | Git & GitHub, lefthook, GitHub Actions, Trivy, GHCR, cosign, cocogitto, Argo CD, CloudNativePG  |
+| 4. Request (user -> data)          | Traefik, NetworkPolicy, OpenTelemetry                                                           |
 | 5. Detection (failure -> engineer) | Blackbox exporter, Prometheus, Sloth, Alertmanager, Telegram, Grafana, Loki + Fluent Bit, Tempo |
-| 6. Developer platform | Backstage, golden path template |
+| 6. Developer platform              | Backstage, golden path template                                                                 |
 
 ## How it works
 
@@ -49,11 +49,11 @@ In the order a change & a request flow through it:
 Ansible ──> Docker + mise on the host ──> mise installs every tool, pinned
 ```
 
-| Tool | What it does |
-|---|---|
-| **Ansible** | Prepares the host: Docker, docker group, mise in shell. One command, idempotent |
-| **mise** | Installs all CLI tools at exact versions (`mise.lock`) & runs project tasks: `mise run up`, `mise run deploy` |
-| **Docker** | Runs containers: the cluster nodes & image builds |
+| Tool        | What it does                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| **Ansible** | Prepares the host: Docker, docker group, mise in shell. One command, idempotent                               |
+| **mise**    | Installs all CLI tools at exact versions (`mise.lock`) & runs project tasks: `mise run up`, `mise run deploy` |
+| **Docker**  | Runs containers: the cluster nodes & image builds                                                             |
 
 ### 2. Infrastructure
 
@@ -66,13 +66,13 @@ Docker ──> Kubernetes node (k3d or kind)
              └─ namespace argocd, cnpg-system, backstage
 ```
 
-| Tool | What it does |
-|---|---|
-| **Kubernetes** | Runs containers, restarts failed ones, connects them by network. Local cluster in Docker: **k3d** (k3s, default) or **kind** (upstream Kubernetes, `CLUSTER_PROVIDER=kind`). CI runs end-to-end tests on BOTH - platform isn't tied to one distribution |
-| **Local registry** | `localhost:5001` - images built on the laptop, pulled by the cluster |
-| **Helm** | Packages Kubernetes manifests as charts. ONE chart for every service (`deploy/charts/app`), envs differ by values: prod = 3 replicas, dev = 1 |
-| **Skaffold** | Dev loop for namespace `dev`: build image -> push -> deploy with Helm. `mise run dev` syncs edited files into the running pod - no rebuild |
-| **SOPS + age** | Secrets encrypted in Git (Telegram bot token). Private key stays on the host: `~/.config/sops/age/keys.txt` |
+| Tool               | What it does                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Kubernetes**     | Runs containers, restarts failed ones, connects them by network. Local cluster in Docker: **k3d** (k3s, default) or **kind** (upstream Kubernetes, `CLUSTER_PROVIDER=kind`). CI runs end-to-end tests on BOTH - platform isn't tied to one distribution |
+| **Local registry** | `localhost:5001` - images built on the laptop, pulled by the cluster                                                                                                                                                                                    |
+| **Helm**           | Packages Kubernetes manifests as charts. ONE chart for every service (`deploy/charts/app`), envs differ by values: prod = 3 replicas, dev = 1                                                                                                           |
+| **Skaffold**       | Dev loop for namespace `dev`: build image -> push -> deploy with Helm. `mise run dev` syncs edited files into the running pod - no rebuild                                                                                                              |
+| **SOPS + age**     | Secrets encrypted in Git (Telegram bot token). Private key stays on the host: `~/.config/sops/age/keys.txt`                                                                                                                                             |
 
 ### 3. Delivery: code -> prod
 
@@ -82,17 +82,17 @@ commit ──> lefthook ──> PR ──> GitHub Actions ──> image in GHCR 
                         CVE scan, E2E (k3d + kind)                                       to Git
 ```
 
-| Tool | What it does |
-|---|---|
-| **Git & GitHub** | Code & history. Every change goes through a pull request: `feat/*` -> `develop` -> `main` |
-| **lefthook** | Git hooks: linters & secret scan BEFORE a commit is created |
-| **GitHub Actions** | CI - the real gate: linters, unit tests, image build, CVE scan, end-to-end tests in a fresh cluster. Red = merge blocked |
-| **Trivy** | Scans images & manifests for known vulnerabilities & misconfigurations |
-| **GHCR** | GitHub container registry - published images |
-| **cosign** | Signs every image & attaches SBOM (list of everything inside). Keyless, via GitHub OIDC |
-| **cocogitto** | Next version from Conventional Commits, release notes |
-| **Argo CD** | GitOps: keeps namespace `prod` equal to branch `main`. Deploy = merge, nobody runs `kubectl apply` by hand. ApplicationSet creates one app per `apps/*` folder |
-| **CloudNativePG** | PostgreSQL operator: creates the DB cluster (prod: 3 instances with automatic failover), generates passwords |
+| Tool               | What it does                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Git & GitHub**   | Code & history. Every change goes through a pull request: `feat/*` -> `develop` -> `main`                                                                      |
+| **lefthook**       | Git hooks: linters & secret scan BEFORE a commit is created                                                                                                    |
+| **GitHub Actions** | CI - the real gate: linters, unit tests, image build, CVE scan, end-to-end tests in a fresh cluster. Red = merge blocked                                       |
+| **Trivy**          | Scans images & manifests for known vulnerabilities & misconfigurations                                                                                         |
+| **GHCR**           | GitHub container registry - published images                                                                                                                   |
+| **cosign**         | Signs every image & attaches SBOM (list of everything inside). Keyless, via GitHub OIDC                                                                        |
+| **cocogitto**      | Next version from Conventional Commits, release notes                                                                                                          |
+| **Argo CD**        | GitOps: keeps namespace `prod` equal to branch `main`. Deploy = merge, nobody runs `kubectl apply` by hand. ApplicationSet creates one app per `apps/*` folder |
+| **CloudNativePG**  | PostgreSQL operator: creates the DB cluster (prod: 3 instances with automatic failover), generates passwords                                                   |
 
 ### 4. Request: user -> data
 
@@ -102,11 +102,11 @@ browser ──> Traefik ──> web ──> api ──> PostgreSQL
                          └ OpenTelemetry: one trace across every hop
 ```
 
-| Tool | What it does |
-|---|---|
-| **Traefik** | Ingress controller: routes `*.localhost:8080` to services by host name. Starts every trace & exports request metrics |
-| **NetworkPolicy** | Firewall inside the cluster: each pod accepts traffic ONLY from who needs it |
-| **OpenTelemetry** | Operator injects tracing into Node.js pods - app code UNCHANGED. Collector sends traces to Tempo |
+| Tool              | What it does                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Traefik**       | Ingress controller: routes `*.localhost:8080` to services by host name. Starts every trace & exports request metrics |
+| **NetworkPolicy** | Firewall inside the cluster: each pod accepts traffic ONLY from who needs it                                         |
+| **OpenTelemetry** | Operator injects tracing into Node.js pods - app code UNCHANGED. Collector sends traces to Tempo                     |
 
 ### 5. Detection: failure -> engineer
 
@@ -116,25 +116,25 @@ DB down ──> Blackbox check fails ──> Prometheus ──> SLO burn-rate al
          root cause <── Grafana: metrics + logs + traces <── runbook <──────────────────────────┘
 ```
 
-| Tool | What it does |
-|---|---|
-| **Blackbox exporter** | Synthetic checks: every 30 s requests pages & API like a real user |
-| **Prometheus** | Collects metrics from everything (ingress, pods, DB, checks), evaluates alert rules |
-| **Sloth** | Turns SLO specs (`apps/*/slo.yaml`) into Prometheus rules. SLO = target, e.g. 99% successful over 30 days. Burn-rate alert fires when the error budget burns too fast - not on every single error |
-| **Alertmanager** | Groups & deduplicates alerts, sends critical `prod` alerts to Telegram with a runbook link |
-| **Runbooks** | One per alert: meaning, checks, fix - [docs/runbooks](docs/runbooks) |
-| **Grafana** | Dashboards & search across all three signals |
-| **Loki + Fluent Bit** | Logs: Fluent Bit collects every container's output, Loki stores it. Shows WHY - the error text |
-| **Tempo** | Traces: shows WHERE - which hop is slow or failing. Builds service graph & metrics |
+| Tool                  | What it does                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Blackbox exporter** | Synthetic checks: every 30 s requests pages & API like a real user                                                                                                                                |
+| **Prometheus**        | Collects metrics from everything (ingress, pods, DB, checks), evaluates alert rules                                                                                                               |
+| **Sloth**             | Turns SLO specs (`apps/*/slo.yaml`) into Prometheus rules. SLO = target, e.g. 99% successful over 30 days. Burn-rate alert fires when the error budget burns too fast - not on every single error |
+| **Alertmanager**      | Groups & deduplicates alerts, sends critical `prod` alerts to Telegram with a runbook link                                                                                                        |
+| **Runbooks**          | One per alert: meaning, checks, fix - [docs/runbooks](docs/runbooks)                                                                                                                              |
+| **Grafana**           | Dashboards & search across all three signals                                                                                                                                                      |
+| **Loki + Fluent Bit** | Logs: Fluent Bit collects every container's output, Loki stores it. Shows WHY - the error text                                                                                                    |
+| **Tempo**             | Traces: shows WHERE - which hop is slow or failing. Builds service graph & metrics                                                                                                                |
 
 Metrics say WHAT is broken, logs say WHY, traces say WHERE - linked in Grafana (metric -> trace -> logs of that pod).
 
 ### 6. Developer platform
 
-| Tool | What it does |
-|---|---|
+| Tool            | What it does                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Golden path** | `mise run service:new NAME` -> new service with Dockerfile, chart values, Skaffold module, SLO, alerts, catalog entry. Service = folder: CI, Argo CD & tests find it automatically. [docs/golden-path.md](docs/golden-path.md) |
-| **Backstage** | Developer portal: service catalog, owners, links to dashboards, Kubernetes view, **New service** form -> PR. Optional. [docs/backstage.md](docs/backstage.md) |
+| **Backstage**   | Developer portal: service catalog, owners, links to dashboards, Kubernetes view, **New service** form -> PR. Optional. [docs/backstage.md](docs/backstage.md)                                                                  |
 
 ## Drill: database outage
 
@@ -155,16 +155,16 @@ Other drill: `mise run scenario:load` (DB connection per request -> latency & CP
 
 Grafana -> **Known bugs (dev)**. Red there = expected. Alerts with label `bug` fire BY DESIGN.
 
-| Bug | Detected by |
-|---|---|
-| `web-error-handler` - 404 page throws | Synthetic check, stack traces in logs |
+| Bug                                                 | Detected by                                                                |
+| --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `web-error-handler` - 404 page throws               | Synthetic check, stack traces in logs                                      |
 | `api-connection-per-request` - DB login per request | DB logins in logs, `pg.connect` span in every trace, CPU (`scenario:load`) |
-| `api-request-uuid` - field web expects is missing | API contract check |
-| `api-no-response` - DB error = API never answers | Logs, API check, 5 s trace (`scenario:db-outage`) |
-| `deprecated-node-api` | Warning in logs |
-| web crashes on empty API response | Container restarts, unit test `test.failing` |
-| web without `API_HOST` - every page fails | Page check, 5xx at ingress |
-| Vulnerable deps | CI report, Security tab |
+| `api-request-uuid` - field web expects is missing   | API contract check                                                         |
+| `api-no-response` - DB error = API never answers    | Logs, API check, 5 s trace (`scenario:db-outage`)                          |
+| `deprecated-node-api`                               | Warning in logs                                                            |
+| web crashes on empty API response                   | Container restarts, unit test `test.failing`                               |
+| web without `API_HOST` - every page fails           | Page check, 5xx at ingress                                                 |
+| Vulnerable deps                                     | CI report, Security tab                                                    |
 
 ## SLOs
 
@@ -172,12 +172,12 @@ Grafana -> **Known bugs (dev)**. Red there = expected. Alerts with label `bug` f
 
 ## Security
 
-| | |
-|---|---|
-| Network | NetworkPolicy per service, UIs bound to 127.0.0.1 only |
-| Containers | Non-root, read-only root filesystem, all capabilities dropped |
+|              |                                                                     |
+| ------------ | ------------------------------------------------------------------- |
+| Network      | NetworkPolicy per service, UIs bound to 127.0.0.1 only              |
+| Containers   | Non-root, read-only root filesystem, all capabilities dropped       |
 | Supply chain | Signed images + SBOM, CVE scans in CI, pinned tool & image versions |
-| Secrets | SOPS-encrypted in Git, DB passwords generated in cluster |
+| Secrets      | SOPS-encrypted in Git, DB passwords generated in cluster            |
 
 ## Repository organization
 
@@ -190,13 +190,14 @@ docs/z ──┘  (1 PR =   (integration,  merge     (= prod: Argo CD deploys it
              1 commit) images :develop) commit   every merge = release vX.Y.Z)
 ```
 
-| Branch | Purpose | Rules |
-|---|---|---|
-| `feat/*`, `fix/*`, `docs/*`, `ci/*` | One change each, short-lived | Any commits inside - squashed on merge |
-| `develop` | Integration: everything merged, not released yet. CI publishes images tagged `develop` | PR only, **squash** merge, check `CI OK` required |
-| `main` | Production. Argo CD keeps namespace `prod` equal to it | PR from `develop` only (`mise run release`), **merge commit**, check `CI OK` required |
+| Branch                              | Purpose                                                                                | Rules                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `feat/*`, `fix/*`, `docs/*`, `ci/*` | One change each, short-lived                                                           | Any commits inside - squashed on merge                                                |
+| `develop`                           | Integration: everything merged, not released yet. CI publishes images tagged `develop` | PR only, **squash** merge, check `CI OK` required                                     |
+| `main`                              | Production. Argo CD keeps namespace `prod` equal to it                                 | PR from `develop` only (`mise run release`), **merge commit**, check `CI OK` required |
 
 Why:
+
 - **Nobody pushes to `develop` / `main` directly** - every change passes CI. Rules as code: [.github/rulesets](.github/rulesets)
 - **Squash into `develop`** - one PR = one Conventional Commit (`feat: Add X`), so history reads as a changelog & the next version is computed from it
 - **Merge commit into `main`** - a release = one merge commit with the exact tree tested on `develop`. CI doesn't rebuild: it re-tags develop's tested images with the version
@@ -229,6 +230,7 @@ lefthook.yml          Git hooks
 ```
 
 Why:
+
 - **Service = folder** - CI matrix, tests, Skaffold, Argo CD & Backstage discover `apps/*`. Adding a service touches no shared list
 - **`cluster/` vs `deploy/`** - platform is installed once per cluster by `mise run up`; apps are deployed per namespace by Skaffold (dev) or Argo CD (prod). Different lifecycle, different owner
 - **One chart, values per env** - dev & prod can't drift: same templates, only replicas, resources & hosts differ
@@ -289,33 +291,33 @@ mise run backstage     # Optional: developer portal (~1 GB RAM)
 
 All: `mise tasks`
 
-| `mise run ...` | What |
-|---|---|
-| `bootstrap` | Host setup: Docker, mise in shell (Ansible) |
-| `up` / `stop` / `down` | Cluster: create / pause / DELETE. k3d by default, `CLUSTER_PROVIDER=kind` - kind |
-| `dev` | Dev loop (file sync) |
-| `deploy` / `e2e` | Prod-like deploy to `dev` / end-to-end checks |
-| `urls` | Addresses & passwords |
-| `scenario:db-outage` / `scenario:load` | Reproduce bugs, watch Grafana |
-| `service:new NAME` | New service from template: [golden path](docs/golden-path.md) |
-| `slo` | SLO specs -> Prometheus rules |
-| `prod` / `prod:remove` | Argo CD + namespace `prod` from `main` |
-| `backstage` | Developer portal |
-| `telegram` / `telegram:test` | Set up Telegram alerts / test alert |
-| `lint` / `test` / `report` | Same as CI |
-| `release:preview` / `release` | Next version / PR `develop` -> `main` |
+| `mise run ...`                         | What                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `bootstrap`                            | Host setup: Docker, mise in shell (Ansible)                                      |
+| `up` / `stop` / `down`                 | Cluster: create / pause / DELETE. k3d by default, `CLUSTER_PROVIDER=kind` - kind |
+| `dev`                                  | Dev loop (file sync)                                                             |
+| `deploy` / `e2e`                       | Prod-like deploy to `dev` / end-to-end checks                                    |
+| `urls`                                 | Addresses & passwords                                                            |
+| `scenario:db-outage` / `scenario:load` | Reproduce bugs, watch Grafana                                                    |
+| `service:new NAME`                     | New service from template: [golden path](docs/golden-path.md)                    |
+| `slo`                                  | SLO specs -> Prometheus rules                                                    |
+| `prod` / `prod:remove`                 | Argo CD + namespace `prod` from `main`                                           |
+| `backstage`                            | Developer portal                                                                 |
+| `telegram` / `telegram:test`           | Set up Telegram alerts / test alert                                              |
+| `lint` / `test` / `report`             | Same as CI                                                                       |
+| `release:preview` / `release`          | Next version / PR `develop` -> `main`                                            |
 
 ### URLs
 
-| | |
-|---|---|
-| App dev | http://web.localhost:8080 |
-| App prod | http://web.prod.localhost:8080 |
-| Grafana | http://grafana.localhost:8080 - **Drilldown -> Logs / Traces**. SLOs: **High level Sloth SLOs** |
-| Prometheus | http://prometheus.localhost:8080 |
-| Alertmanager | http://alertmanager.localhost:8080 |
-| Argo CD | http://argocd.localhost:8080 |
-| Backstage | http://backstage.localhost:8080 - enter as guest |
+|              |                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| App dev      | http://web.localhost:8080                                                                       |
+| App prod     | http://web.prod.localhost:8080                                                                  |
+| Grafana      | http://grafana.localhost:8080 - **Drilldown -> Logs / Traces**. SLOs: **High level Sloth SLOs** |
+| Prometheus   | http://prometheus.localhost:8080                                                                |
+| Alertmanager | http://alertmanager.localhost:8080                                                              |
+| Argo CD      | http://argocd.localhost:8080                                                                    |
+| Backstage    | http://backstage.localhost:8080 - enter as guest                                                |
 
 Listens on 127.0.0.1 ONLY - apps are vulnerable.
 Other machine: `ssh -N -L 8081:localhost:8080 host`, then http://web.localhost:8081
